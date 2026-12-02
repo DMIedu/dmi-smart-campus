@@ -318,6 +318,8 @@
     if (!user) throw 'redirect';
     document.getElementById('header-name').textContent = user.name || 'User';
 
+    function bookingStudentId(student){const id=String(student?.StudentID ?? student?.studentId ?? '').trim();return id&&!['undefined','null'].includes(id.toLowerCase())?id:'';}
+    function ensureBookingStudent(student){const id=bookingStudentId(student);if(!id){showToast('Please search and select the student again. If this continues, ask admin to check the student ID column.','error');return false;}student.StudentID=id;return true;}
     let slotsRequest = 0, lookupRequest = 0; const searchRequests = {};
     let currentSlots = null, pendingSlot = null, pendingStudent = null, pendingBookingId = null, qrScanner = null;
 
@@ -332,11 +334,11 @@
     function renderLabAttendance(){
       const panel=document.getElementById('lab-attendance-panel');if(!panel)return;
       if(!currentSlots||!['admin','reception','teacher'].includes(user.role)){panel.innerHTML='';return;}
-      const items=labAttendanceItems(),pendingIds=new Set(items.map(s=>s.bookingId));labAttendanceSelected.forEach(id=>{if(!pendingIds.has(id))labAttendanceSelected.delete(id);});
-      panel.innerHTML=`<details class="card" style="padding:16px;margin-bottom:14px" open><summary><strong>Tick arrivals and save together — ${escapeHtml(currentSlots.date)}</strong></summary><p>Tick arrivals and save as present. The system marks unmarked sessions absent one hour after they end.</p><input class="input" aria-label="Scan lab registration" value="${escapeAttr(labAttendanceQuery)}" placeholder="Scan barcode and press Enter to find booked slots" onkeydown="if(event.key==='Enter'){event.preventDefault();findLabAttendance(this.value)}" ${labBulkSaving?'disabled':''}><div id="lab-arrival-list" style="display:flex;flex-wrap:wrap;gap:14px;max-height:170px;overflow:auto;padding:12px 0">${items.map((s,i)=>`<label data-registration="${escapeAttr(String(s.regNumber||'').toLowerCase())}"><input type="checkbox" aria-label="Select arrival ${escapeAttr(s.studentName)} ${escapeAttr(s.pc)} ${escapeAttr(s.time)}" onchange="toggleLabAttendance(${i},this.checked)" ${labAttendanceSelected.has(s.bookingId)?'checked':''} ${labBulkSaving?'disabled':''}> ${escapeHtml(s.studentName)} · ${escapeHtml(s.pc)} · ${escapeHtml(s.time)}${labSlotFinished(currentSlots.date,s.time)?' (ended)':''}</label>`).join('')||'No sessions awaiting attendance.'}</div><button class="btn btn-primary" onclick="saveLabAttendance('Present')" ${!labAttendanceSelected.size||labBulkSaving?'disabled':''}>${labBulkSaving?'Saving…':'Save '+labAttendanceSelected.size+' as Present'}</button> <button class="btn btn-ghost" onclick="labAttendanceSelected.clear();renderLabAttendance()" ${labBulkSaving?'disabled':''}>Clear ticks</button><p style="font-size:.8rem;color:var(--text-muted);margin-top:8px">Automatic absence is checked every five minutes. Saved present and absent sessions leave this list and remain on the grid.</p></details>`;
+      const items=labAttendanceItems(),ended=new Map([...new Set(items.map(s=>s.time))].map(time=>[time,labSlotFinished(currentSlots.date,time)])),pendingIds=new Set(items.map(s=>s.bookingId));labAttendanceSelected.forEach(id=>{if(!pendingIds.has(id))labAttendanceSelected.delete(id);});
+      panel.innerHTML=`<details class="card" style="padding:16px;margin-bottom:14px" open><summary><strong>Tick arrivals and save together — ${escapeHtml(currentSlots.date)}</strong></summary><p>Tick arrivals and save as present. The system marks unmarked sessions absent one hour after they end.</p><input class="input" aria-label="Scan lab registration" value="${escapeAttr(labAttendanceQuery)}" placeholder="Scan barcode and press Enter to find booked slots" onkeydown="if(event.key==='Enter'){event.preventDefault();findLabAttendance(this.value)}" ${labBulkSaving?'disabled':''}><div id="lab-arrival-list" style="display:flex;flex-wrap:wrap;gap:14px;max-height:170px;overflow:auto;padding:12px 0">${items.map((s,i)=>`<label data-registration="${escapeAttr(String(s.regNumber||'').toLowerCase())}"><input type="checkbox" aria-label="Select arrival ${escapeAttr(s.studentName)} ${escapeAttr(s.pc)} ${escapeAttr(s.time)}" onchange="toggleLabAttendance(${i},this.checked)" ${labAttendanceSelected.has(s.bookingId)?'checked':''} ${labBulkSaving?'disabled':''}> ${escapeHtml(s.studentName)} · ${escapeHtml(s.pc)} · ${escapeHtml(s.time)}${ended.get(s.time)?' (ended)':''}</label>`).join('')||'No sessions awaiting attendance.'}</div><button class="btn btn-primary" id="lab-arrivals-save" onclick="saveLabAttendance('Present')" ${!labAttendanceSelected.size||labBulkSaving?'disabled':''}>${labBulkSaving?'Saving…':'Save '+labAttendanceSelected.size+' as Present'}</button> <button class="btn btn-ghost" onclick="labAttendanceSelected.clear();renderLabAttendance()" ${labBulkSaving?'disabled':''}>Clear ticks</button><p style="font-size:.8rem;color:var(--text-muted);margin-top:8px">Automatic absence is checked every five minutes. Saved present and absent sessions leave this list and remain on the grid.</p></details>`;
       findLabAttendance(labAttendanceQuery);
     }
-    function toggleLabAttendance(i,checked){if(labBulkSaving)return;const s=labAttendanceItems()[i];if(!s)return;if(checked)labAttendanceSelected.add(s.bookingId);else labAttendanceSelected.delete(s.bookingId);renderLabAttendance();}
+    function toggleLabAttendance(i,checked){if(labBulkSaving)return;const s=labAttendanceItems()[i];if(!s)return;if(checked)labAttendanceSelected.add(s.bookingId);else labAttendanceSelected.delete(s.bookingId);const btn=document.getElementById('lab-arrivals-save');if(btn){btn.disabled=!labAttendanceSelected.size;btn.textContent='Save '+labAttendanceSelected.size+' as Present';}}
     function findLabAttendance(value){labAttendanceQuery=value.trim().toLowerCase();document.querySelectorAll('#lab-arrival-list label').forEach(el=>el.style.display=!labAttendanceQuery||el.dataset.registration===labAttendanceQuery?'':'none');}
     async function saveLabAttendance(status='Present'){
       if(labBulkSaving||bookingSaveBusy||!labAttendanceSelected.size||!currentSlots||!['Present','Absent'].includes(status))return;
@@ -555,7 +557,7 @@
 
     // Select the student first, then choose exact slots on the real grid.
     function pickSlotForStudent() {
-      if (!currentSlots || !pendingStudent) return;
+      if (!currentSlots || !pendingStudent || !ensureBookingStudent(pendingStudent)) return;
       const branchId=document.getElementById('f-branch').value;
       if(String(pendingStudent.BranchID)!==String(branchId)){showToast('Select the student’s branch first','warning');return;}
       cartStudent={...pendingStudent,branchId};bookingCart=[];
@@ -589,6 +591,7 @@
     }
 
     function proceedToConfirm() {
+      if(!pendingSlot||!ensureBookingStudent(pendingStudent))return;
       closeModal('lookup-modal'); stopQR();
       const s = pendingStudent;
       const branchId = document.getElementById('f-branch').value;
@@ -644,6 +647,7 @@
     let cartStudent = null; // {StudentID, StudentName, course, subModule}
     
     function enterCartMode() {
+      if(!pendingSlot||!ensureBookingStudent(pendingStudent))return;
       cartStudent = {
         ...pendingStudent, branchId:pendingSlot.branchId,
         StudentID: pendingStudent.StudentID,
@@ -703,6 +707,7 @@
       if(!valid)return false;renderGrid();renderStats(currentSlots.summary);renderLabAttendance();return true;
     }
     async function confirmCart() {
+      if(!ensureBookingStudent(cartStudent))return;
       if (bookingCart.length === 0) { showToast('No slots selected', 'warning'); return; }
       const btn = document.getElementById('cart-confirm-btn');
       btn.disabled = true;
@@ -736,7 +741,8 @@
       if (!alertsBox) return;
       alertsBox.innerHTML = '<div style="padding:8px;color:#94a3b8;font-size:0.75rem;">Checking fee status...</div>';
       
-      const r = await apiCall('getFeeStatus', { studentId: student.StudentID });
+      const studentId=bookingStudentId(student);if(!studentId){alertsBox.textContent='Select the student again to check fees.';return;}
+      const r = await apiCall('getFeeStatus', { studentId });
       if(pendingStudent?.StudentID !== student.StudentID) return;
       const fs = r?.feeStatus;
       
@@ -778,6 +784,7 @@
     }
     
     async function confirmBooking() {
+      if(!pendingSlot||!ensureBookingStudent(pendingStudent))return;
       const btn = document.getElementById('confirm-btn');
       btn.disabled = true; btn.textContent = 'Booking...';
       
