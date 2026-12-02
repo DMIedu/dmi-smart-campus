@@ -27,6 +27,7 @@ async function apiCall(action, params = {}) {
       return null;
     }
     
+    if(data?.success&&action==='createStudent')window.DMIAdmissionTargets?.refresh(true);
     return courseViewData(data);
   } catch (err) {
     console.error('API error:', err);
@@ -130,3 +131,6 @@ function courseViewData(value,context=''){
   if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([key,v])=>[key,['Course','CourseName','courseName'].includes(key)||key==='course'&&typeof v==='string'?courseDisplayName(v):courseViewData(v,key)]));
   return value;
 }
+
+// Admission target figures are requested only for signed-in admin/reception accounts.
+(function(){const source=document.currentScript?.src;if(!source)return;window.DMIAdmissionTargetBaseURL=new URL('../',source).href;const scriptURL=new URL('admission-targets.js',source).href;function loadStaffTargets(){let u;try{u=getUser();}catch(e){return;}if(!u||!['admin','reception'].includes(u.role)||!localStorage.getItem('dmi_token'))return;const script=document.createElement('script');script.src=scriptURL;script.defer=true;document.head.appendChild(script);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadStaffTargets,{once:true});else loadStaffTargets();})();
