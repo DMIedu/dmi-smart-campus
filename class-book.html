@@ -560,6 +560,17 @@
       </div>
     </div>
     
+    <details id="batch-manager" class="selector-card" hidden>
+      <summary>Manage batch status</summary>
+      <fieldset id="batch-fields" class="selector-row">
+        <label>Current status <select class="select" id="batch-filter"><option>Active</option><option>Inactive</option><option>Completed</option></select></label>
+        <label>Batch <select class="select" id="managed-batch"></select></label>
+        <label>New status <select class="select" id="next-status"><option>Active</option><option>Inactive</option><option>Completed</option></select></label>
+        <button type="button" class="btn btn-primary" id="save-status">Save status</button>
+      </fieldset>
+      <p id="batch-feedback" role="status"></p>
+    </details>
+
     <!-- Main content area -->
     <div id="main-content"></div>
   </div>
@@ -663,8 +674,10 @@
         return;
       }
 
-      if (result.classes.length === 0) {
-        select.innerHTML = '<option value="">No classes yet \u2014 create one first</option>';
+      ALL_CLASSES = result.classes.filter(c => batchStatus(c) === 'active')
+        .map(c => Object.assign({}, c, { _cat: classCategory(c) }));
+      if (ALL_CLASSES.length === 0) {
+        select.innerHTML = '<option value="">No active classes \u2014 create one first</option>';
         document.getElementById('main-content').innerHTML = `
           <div class="empty-state card">
             <div class="empty-icon">\u{1F4DA}</div>
@@ -676,8 +689,7 @@
         return;
       }
 
-      ALL_CLASSES = result.classes.map(c =>
-        Object.assign({}, c, { _cat: classCategory(c) }));
+
 
       // Fill the category dropdown from what actually exists
       const cats = Array.from(new Set(ALL_CLASSES.map(c => c._cat))).sort();
@@ -1610,6 +1622,73 @@
       }
     }
     
+    function batchStatus(batch) {
+      return String(batch.Status || 'Active').trim().toLowerCase();
+    }
+
+    const manager = document.getElementById('batch-manager');
+    if (['admin', 'reception'].includes(user?.role)) {
+      const fields = document.getElementById('batch-fields');
+      const filter = document.getElementById('batch-filter');
+      const batches = document.getElementById('managed-batch');
+      const target = document.getElementById('next-status');
+      const feedback = document.getElementById('batch-feedback');
+      const save = document.getElementById('save-status');
+
+      async function listManagedBatches() {
+        fields.disabled = true;
+        batches.replaceChildren();
+        try {
+          const result = await apiCall('listGroupClasses', { status: filter.value });
+          if (!result?.success) throw new Error(result?.error || 'Could not load batches');
+          for (const batch of result.classes.filter(c => batchStatus(c) === filter.value.toLowerCase())) {
+            batches.add(new Option([batch.BatchName, batch.BranchName, batch.GroupClassID].filter(Boolean).join(' · '), batch.GroupClassID));
+          }
+          target.value = filter.value;
+          save.disabled = !batches.length;
+          if (!batches.length) batches.add(new Option('No batches with this status', ''));
+        } finally {
+          fields.disabled = false;
+        }
+      }
+      async function refreshManager() {
+        feedback.textContent = '';
+        try { await listManagedBatches(); }
+        catch (error) { feedback.textContent = error.message; }
+      }
+      manager.hidden = false;
+      manager.ontoggle = () => { if (manager.open && !fields.disabled) refreshManager(); };
+      filter.onchange = refreshManager;
+      save.onclick = async () => {
+        const id = batches.value;
+        const status = target.value;
+        if (!id || status === filter.value) {
+          feedback.textContent = 'Choose a batch and a different status.';
+          return;
+        }
+        fields.disabled = true;
+        try {
+          const result = await apiCall('updateGroupClass', { GroupClassID: id, Status: status });
+          if (!result?.success) throw new Error(result?.error || 'Could not change status');
+          const check = await apiCall('listGroupClasses', { status });
+          if (!check?.success || !check.classes.some(c => String(c.GroupClassID) === id && batchStatus(c) === status.toLowerCase())) {
+            throw new Error('The new status could not be verified. Refresh to check the batch.');
+          }
+          await loadClassBookAfterStatusChange();
+          filter.value = status;
+          await listManagedBatches();
+          batches.value = id;
+          feedback.textContent = 'Batch status saved as ' + status + '.';
+        } catch (error) { feedback.textContent = error.message; }
+        finally { fields.disabled = false; }
+      };
+    }
+
+    async function loadClassBookAfterStatusChange() {
+      await loadClasses();
+      await loadClassBook();
+    }
+
     // Init
     loadClasses();
   </script>
