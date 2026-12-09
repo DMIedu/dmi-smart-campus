@@ -28,7 +28,7 @@ function campusToday() {
   return value('year') + '-' + value('month') + '-' + value('day');
 }
 function updateSubmitState() {
-  submitButton.disabled = registering || savingCourse || (!manualRegistration.checked && !previewReady);
+  submitButton.disabled = registering || savingCourse || !admissionStaffReady || (!manualRegistration.checked && !previewReady);
 }
 function renderCourses(selected = '') {
   courseSelect.replaceChildren(new Option(departmentSelect.value ? 'Select course...' : 'Select department first...', ''));
@@ -60,6 +60,7 @@ async function loadBranches() {
   });
   if (user.role === 'reception') branchSelect.disabled = true;
   refreshRegistrationNumber();
+  loadAdmissionStaff();
 }
 async function refreshRegistrationNumber() {
   const generation = ++previewGeneration;
@@ -87,7 +88,7 @@ async function refreshRegistrationNumber() {
   } else registrationHint.textContent = result?.error || 'Could not get a registration number. Select the course again to retry.';
   updateSubmitState();
 }
-branchSelect.addEventListener('change', refreshRegistrationNumber);
+branchSelect.addEventListener('change', () => {refreshRegistrationNumber();loadAdmissionStaff();});
 departmentSelect.addEventListener('change', () => { renderCourses(); refreshRegistrationNumber(); });
 courseSelect.addEventListener('change', refreshRegistrationNumber);
 registrationInput.addEventListener('focus', () => {
@@ -135,10 +136,11 @@ courseSaveButton.addEventListener('click', async () => {
 });
 studentForm.addEventListener('submit', async event => {
   event.preventDefault();
-  if (registering || savingCourse || (!manualRegistration.checked && !previewReady)) return;
+  if (registering || savingCourse || !admissionStaffReady || (!manualRegistration.checked && !previewReady)) return;
   registering = true; updateSubmitState(); submitButton.textContent = 'Registering…';
   const params = Object.fromEntries(Array.from(new FormData(studentForm)).filter(([,v]) => v));
   params.BranchID = branchSelect.value;
+  params.AdmissionRequestID = admissionRequestId;
   params.RegistrationMode = manualRegistration.checked ? 'Manual' : 'Auto';
   try {
     const result = await apiCall('createStudent', params);
@@ -160,10 +162,30 @@ function addAnother() {
   document.getElementById('admission-date').value = campusToday();
   if (user.branchId) branchSelect.value = user.branchId;
   registrationInput.readOnly = true; registrationInput.required = false;
-  setCoursePanel(false); refreshRegistrationNumber();
+  admissionRequestId=crypto.randomUUID();
+  setCoursePanel(false); refreshRegistrationNumber();loadAdmissionStaff();updateAdmissionType();
   studentForm.querySelector('input[name="StudentName"]').focus();
   window.scrollTo({top:0,behavior:'smooth'});
 }
+
+const admissionStaffSelect=document.getElementById('admission-staff');
+const inquiryStaffSelect=document.getElementById('inquiry-staff');
+const followupStaffSelect=document.getElementById('followup-staff');
+const admissionType=document.getElementById('admission-type');
+let admissionStaffReady=false,staffGeneration=0,admissionRequestId=crypto.randomUUID();
+function updateAdmissionType(){const inquiry=admissionType.value==='Inquiry';document.getElementById('inquiry-credit-fields').hidden=!inquiry;document.getElementById('inquiry-number').required=inquiry;if(!inquiry){document.getElementById('inquiry-number').value='';inquiryStaffSelect.value='';followupStaffSelect.value='';}}
+admissionType.addEventListener('change',updateAdmissionType);
+async function loadAdmissionStaff(){
+ const generation=++staffGeneration,branch=branchSelect.value;admissionStaffReady=false;
+ for(const select of [admissionStaffSelect,inquiryStaffSelect,followupStaffSelect])select.replaceChildren(new Option('Select staff...',''));
+ const status=document.getElementById('admission-staff-status');status.textContent=branch?'Loading branch staff...':'Select a branch first.';updateSubmitState();if(!branch)return;
+ const r=await apiCall('listAdmissionStaff',{BranchID:branch});if(generation!==staffGeneration||branch!==branchSelect.value)return;
+ if(!r?.success){status.textContent=r?.error||'Could not load staff. Select the branch again to retry.';return;}
+ for(const select of [admissionStaffSelect,inquiryStaffSelect,followupStaffSelect])r.staff.forEach(s=>select.add(new Option(s.name,s.id)));
+ const personal=r.staff.filter(s=>s.loginUserId&&String(s.loginUserId)===String(user.userId));if(personal.length===1)admissionStaffSelect.value=personal[0].id;
+ admissionStaffReady=true;admissionStaffSelect.required=r.staff.length>0;status.textContent=r.staff.length?'Choose the staff member who handled the admission.':'Admin has not added staff names for this branch. You can register now, but points remain unassigned until admin assigns and approves them in Staff points & staff list.';updateSubmitState();
+}
+
 document.getElementById('admission-date').value = campusToday();
 updateSubmitState();
 loadBranches();
