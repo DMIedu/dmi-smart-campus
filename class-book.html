@@ -494,7 +494,7 @@
     }
     
     @media print {
-      .dmi-header, .back-link, .action-bar, .selector-card { display: none !important; }
+      .dmi-header, .back-link, .action-bar, .selector-card, .monthly-checklist { display: none !important; }
       .container { padding: 0; }
       .class-info-card { 
         background: white !important; 
@@ -629,6 +629,7 @@
   
   <script src="js/api.js"></script>
   <script src="first-fee-entry.js"></script>
+  <script src="js/monthly-checklist.js"></script>
   <script>
     const user = requireAuth(['admin', 'reception', 'teacher']);
     if (!user) throw 'redirect';
@@ -642,6 +643,8 @@
     let batchStudentIds = new Set();
     let selectedToAdd = new Set();
     let pendingMark = null;
+    let checklistMonth = DMIMonthlyChecklist.currentMonth();
+    let classBookLoading = false;
     
     // Load list of classes for dropdown
     // All classes are held in memory so filtering needs no extra API calls.
@@ -774,6 +777,7 @@
       const mainContent = document.getElementById('main-content');
       
       if (!classId || classId.trim() === '') {
+        classBookLoading = false;
         currentClass=null; currentBook=null; ++studentSearchRequest;
         document.getElementById('edit-class-btn').style.display='none'; document.getElementById('message-batch-btn').style.display='none';
         mainContent.innerHTML = '';
@@ -787,10 +791,17 @@
         mainContent.innerHTML = '<div class="empty-state"><div class="empty-icon">⏳</div><div>Loading class book...</div></div>';
       }
       
-      const result = await apiCall('getClassBook', { GroupClassID: classId.trim() });
+      classBookLoading = true;
+      let result;
+      try {
+        result = await apiCall('getClassBook', { GroupClassID: classId.trim() });
+      } finally {
+        if (request === bookRequest) classBookLoading = false;
+      }
       if (request !== bookRequest || document.getElementById('class-select').value !== classId) return;
       
       if (!result || !result.success) {
+        currentClass = null; currentBook = null;
         mainContent.innerHTML = `
           <div class="empty-state card">
             <div class="empty-icon">⚠</div>
@@ -836,6 +847,46 @@
       }catch(e){showToast(e.message||'Save failed. Retry with the same ticks.','error');}
       finally{bulkSaving=false;['class-select','class-category','class-search'].forEach(id=>document.getElementById(id).disabled=false);renderClassBook();}
     }
+    function renderMonthlyChecklist() {
+      if (!DMIMonthlyChecklist.checklistType(currentClass)) return '';
+      const busy = bulkSaving;
+      return `<section class="card monthly-checklist" aria-label="Monthly task checklist" style="padding:16px;margin-bottom:16px">
+        <strong>Monthly task checklist</strong>
+        <p>Includes all ${currentBook.students.length} students in this batch, with names and registration numbers. Print it and fill the task boxes by hand.</p>
+        <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+          <label>Month <input class="input" id="checklist-month" type="month" value="${escape(checklistMonth)}" onchange="checklistMonth=this.value" required></label>
+          <button type="button" class="btn btn-primary" onclick="printMonthlyChecklist()" ${busy || !currentBook.students.length ? 'disabled' : ''}>🖨 Print Monthly Checklist</button>
+        </div>
+      </section>`;
+    }
+
+    function printMonthlyChecklist() {
+      if (!currentClass || !currentBook || document.getElementById('class-select').value !== String(currentClass.GroupClassID)) return;
+      if (classBookLoading || bulkSaving || markingAttendance || addingStudents) {
+        showToast('Wait for the class book to finish saving or loading, then print.', 'info');
+        return;
+      }
+      let html;
+      try {
+        checklistMonth = document.getElementById('checklist-month').value;
+        html = DMIMonthlyChecklist.buildDocument({
+          info: currentClass, students: currentBook.students, month: checklistMonth, time: formatClassTime(currentClass)
+        });
+      } catch (error) {
+        showToast(error.message, 'error');
+        return;
+      }
+      const preview = window.open('', '_blank');
+      if (!preview) {
+        showToast('Allow pop-ups for this site to open the printable checklist.', 'info');
+        return;
+      }
+      preview.opener = null;
+      preview.document.open();
+      preview.document.write(html);
+      preview.document.close();
+    }
+
     function renderClassBook() {
       const info = currentClass;
       const summary = currentBook.summary;
@@ -885,6 +936,7 @@
         </div>
       `;
       
+      html += renderMonthlyChecklist();
       if(students.length) html += renderBulkClass();
       if (students.length === 0) {
         html += `
