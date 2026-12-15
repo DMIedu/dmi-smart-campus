@@ -177,6 +177,18 @@
       margin-left: 0.5rem;
     }
     .logout-btn:hover { background: var(--bg); }
+  #fo-bar { margin:0 0 1.35rem; }
+.fo-caption,.fo-tools {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fo-caption {margin:0 0 12px;flex-wrap:wrap;gap:4px}
+.fo-caption h2 {font-size:1.1rem;letter-spacing:-.02em}
+.fo-caption small,.fo-tools small {font-weight:450;font-size:13px;color:#536680;display:block}
+.fo-tools {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.fo-tools > * {font:inherit;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid #d9e1ec;background:white;color:#162d4e;line-height:1.55;padding:17px 18px;border-radius:13px;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer;box-shadow:0 2px 4px #15294806;min-height:100%}
+.fo-tools > *:hover,.fo-tools > *:focus-visible {border-color:#3768b5;box-shadow:0 3px 12px #102a5510}
+.fo-tools svg {box-sizing:border-box;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#176d68;background:#e2f5ed;border-radius:11px;width:44px;height:44px;padding:10px}
+.fo-tools > a:last-child svg {color:#ba3c48;background:#fff0f0}
+.fo-go {margin-left:auto;font-size:21px;font-weight:500}
+
   </style>
 </head>
 <body>
@@ -201,6 +213,26 @@
       <p id="greeting-sub">Here's what's happening today.</p>
     </div>
     
+<section id="fo-bar" aria-label="Front office" hidden>
+  <div class="fo-caption">
+    <h2>Front Office</h2>
+    <small>Use your assigned staff account for each learning platform.</small>
+  </div>
+  <div class="fo-tools">
+    <a href="https://dmiedu.github.io/diploma-english/admin.html" referrerpolicy="no-referrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>
+      <span>Diploma in English<small>Practice Hub · Staff panel</small></span>
+      <span aria-hidden="true" class="fo-go">→</span>
+    </a>
+    <a href="https://dmiedu.github.io/IELTS-LMS/teacher-panel.html" referrerpolicy="no-referrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2zM21 14a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2z"/></svg>
+      <span>IELTS LMS<small>Teacher &amp; staff panel</small></span>
+      <span aria-hidden="true" class="fo-go">→</span>
+    </a>
+  </div>
+</section>
+
+
     <!-- Stats -->
     <div class="stat-grid fade-in" style="animation-delay: 50ms">
       <div class="stat-tile accent-blue">
@@ -312,6 +344,7 @@
   <script>
     const user = requireAuth(['admin', 'reception']);
     if (!user) throw 'redirect';
+    document.getElementById('fo-bar').hidden = false;
     document.getElementById('admin-courses-action').hidden = user.role !== 'admin';
     
     // Header user info
