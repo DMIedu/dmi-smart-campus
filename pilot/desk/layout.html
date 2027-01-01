@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>DMI • Billing desk | Practice</title>
+<style>
+*{box-sizing:border-box}body{--ink:#102b40;--muted:#4c6575;--teal:#006c61;--line:#d7e3e7;--tint:#e6f5f0;color:var(--ink);margin:0;background:#eff4f6;font:15px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--ink);color:white}.bar,main{max-width:1176px;padding:0 24px;margin:auto}.bar,.row,nav,.split,.buttons,.summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.bar,.split,.summary{justify-content:space-between}.bar{padding-block:17px}.brand{font-size:24px;font-weight:900;color:#81ebce;letter-spacing:-1px}.divider{height:23px;width:1px;background:#6f8391}.tag{font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:700;display:inline-block;padding:5px 10px;border-radius:7px;background:var(--tint);color:#025b51}.warn{background:#fff0d1;color:#83410a}.over{background:#ffe7e2;color:#962d24}
+h1,h2,h3,p{margin:0}h1{font-size:24px;letter-spacing:-.5px}h2{font-size:19px;letter-spacing:-.25px}h3{font-size:16px}small,.muted,footer{color:var(--muted);font-size:13px}.bar small{color:#cae2e6}strong{font-weight:650}section,aside,.card{background:white;border:1px solid var(--line);border-radius:15px;padding:20px;min-width:0;box-shadow:0 2px 5px #16394b04}main{padding-block:18px}nav{margin:18px 0 14px;border-bottom:1px solid #c3d4da;gap:20px}nav button{padding:9px 1px;border:0;border-radius:0;background:none;color:var(--muted);border-bottom:3px solid transparent}nav button[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}button,select,input{font:inherit;color:var(--ink);border:1px solid #b6c9d0;border-radius:8px;background:white;padding:10px 13px;min-width:0;max-width:100%}button{cursor:pointer;font-weight:650;font-size:14px}button:disabled{opacity:.5;cursor:default}button:hover:not(:disabled){background:#eef7f7}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #48afa1;outline-offset:2px}.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover:not(:disabled){background:#00524a}label{display:block;font-weight:600;font-size:13px}label input,label select{display:block;font-size:15px;font-weight:400;width:100%;margin-top:5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.desk{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:start;gap:18px}.stack>*+*{margin-top:15px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:15px 0}.metric{background:#f1f6f8;padding:12px;border-radius:10px}.metric strong{display:block;font-size:19px}.metric:last-child{background:var(--tint);color:#005c50}.metric small{display:block;font-size:12px}.note{padding:12px 15px;border-radius:9px;background:#f0f6fa;color:#294b60;font-size:14px}.summary{padding:10px 0;border-top:1px solid var(--line)}.wide{width:100%;padding:13px}.paper{border:1px solid var(--line);border-radius:10px;overflow:hidden}.paper .body{padding:16px}.head{background:#13334e;color:white;padding:16px;border-bottom:4px solid #38bea3}.head small{color:#c2dfec}.paid{background:var(--teal);color:white;padding:11px;border-radius:7px;margin:8px 0}.paid strong{font-size:19px}.line{display:flex;justify-content:space-between;gap:8px;padding:4px 0}.empty{padding:24px 12px;text-align:center;border:1px dashed #b2c8cf;border-radius:10px}.buttons{gap:8px}.buttons button{flex:1}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:10px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-size:12px}td:last-child,th:last-child{text-align:right}pre{white-space:pre-wrap;word-break:break-word;font:inherit;background:#f3f7f9;padding:14px;border-radius:8px}dialog{border:1px solid var(--line);color:inherit;max-width:min(480px,95%);padding:22px;border-radius:16px}dialog::backdrop{background:#071f32a8}footer{margin-top:22px}#msg{color:#924014;font-weight:600}#msg:empty{display:none}#amount{font-size:20px}#sendbox{padding:14px;border-radius:10px;background:#f3f8fa}#draft{margin:8px 0}#studentName{font-size:18px}#history{max-width:165px}[hidden]{display:none!important}
+@media(max-width:810px){.desk{grid-template-columns:1fr}main,.bar{padding-inline:12px}section,aside{padding:14px}.metric{padding:9px}.metric strong{font-size:16px}.metrics{gap:6px}nav{gap:12px}.two{grid-template-columns:1fr}.bar .row{gap:8px}button{font-size:13px}.summary{gap:6px}.tag{letter-spacing:.3px}}
+@media print{header,main>*,#desk>*,#receiptCol>*,dialog{display:none!important}main,#desk,#receiptCol,#paper{display:block!important;padding:0;box-shadow:none;border:0}body{background:white;print-color-adjust:exact}#paper .head,#paper .paid,#paper small{color:black;background:white}#paper .head{border-bottom:2px solid black}#paper .tag{color:black;background:white;border:1px solid black}@page{margin:10mm;size:A5 portrait}}
+</style></head><body>
+<header><div class="bar"><div class="row"><span class="brand">DMI</span><span class="divider"></span><strong>Front desk</strong><span class="tag warn">Practice only</span></div><div class="row"><small id="date"></small><select id="branch" aria-label="Branch"><option value="BR-NLI">Nelliady</option><option value="BR-C005">Kilinochchi</option></select></div></div></header>
+<main><div class="split"><h1>Student billing</h1><span class="muted" id="storage">Opening training ledger…</span></div>
+<div class="muted" lang="ta">பயிற்சிக்கு மட்டும். உண்மையான பணப் பதிவோ தகவல் அனுப்புதலோ நடைபெறாது.</div>
+<nav><button id="newTab" aria-pressed="true">New bill</button><button id="ledgerTab" aria-pressed="false">Receipts &amp; daily totals</button><button id="studentsTab" aria-pressed="false">Student balances</button></nav>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="desk" class="desk">
+<section class="stack">
+<div class="split"><h2>Payment entry</h2><span class="tag" id="badge"></span></div>
+<label>Sample student / registration number<select id="student"></select></label>
+<div><div class="split"><strong id="studentName"></strong><span class="muted" id="reg"></span></div><div id="course" class="muted"></div></div>
+<div class="metrics"><div class="metric"><small>Total fees</small><strong id="total"></strong></div><div class="metric"><small>Paid to date</small><strong id="paid"></strong></div><div class="metric"><small>Outstanding</small><strong id="balance"></strong></div></div>
+<div id="feeNote" class="note"></div>
+<form id="payForm" class="stack">
+<div class="two"><label>Payment amount (Rs.)<input id="amount" type="number" inputmode="numeric" min="1" step="1" required placeholder="Enter amount"></label><label>Payment method<select id="method"><option>Cash</option><option>Card</option><option>Bank transfer</option></select></label></div>
+<div class="summary"><span>Balance after payment</span><strong id="after">—</strong></div>
+<button class="primary wide" id="review" disabled>Review payment</button></form>
+<details><summary>Instalment schedule</summary><div class="scroll"><table><thead><tr><th>Due date</th><th>Scheduled</th><th>Unpaid</th></tr></thead><tbody id="schedule"></tbody></table></div></details>
+<small>Opening payments are included in paid to date. No late charges are added in this exercise.</small>
+</section>
+<aside id="receiptCol" class="stack">
+<div class="split"><h2>Receipt</h2><select id="history" aria-label="Receipt history" hidden></select></div>
+<div class="empty" id="empty"><h3>No receipt yet</h3><p class="muted">Confirm a practice payment to create a PDF and an email draft.</p></div>
+<div class="paper" id="paper"></div>
+<div class="buttons" id="files"><button class="primary" id="pdf">Download PDF</button><button id="print">Print receipt</button></div>
+<div class="stack" id="sendbox">
+<h3>Delivery preview</h3><div id="draft" class="muted"></div>
+<div class="buttons"><button id="mail">Email + PDF</button><button id="wa">WhatsApp preview</button></div>
+</div>
+<div class="summary"><span>Today's branch collection</span><strong id="todayTotal"></strong></div>
+<small id="branchCount"></small>
+</aside></div>
+<section id="report" class="stack" hidden><div class="split"><h2 id="reportTitle"></h2><button id="export">Download CSV</button></div><div class="row"><label id="dateLabel">Collection date<input type="date" id="filterDate"></label><label>Find student or receipt<input id="search" placeholder="Name, course or number"></label></div><p id="reportSummary"></p><div class="scroll"><table><thead id="cols"></thead><tbody id="rows"></tbody></table></div></section>
+<footer class="split"><span>Sample data only · Sri Lanka time · Offline training ledger</span><div class="row"><button id="refresh">Refresh ledger</button><button id="reset">Reset practice</button></div></footer>
+<dialog id="modal"><div class="stack"><h2 id="mt"></h2><p class="muted" id="mh"></p><pre id="mb"></pre><div class="buttons" id="actions"></div><button class="wide" id="cancel">Close</button></div></dialog>
+</main>
+<!-- scripts -->
+</body></html>
