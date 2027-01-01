@@ -1,0 +1,148 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DMI | Manager approval practice</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5f8;color:#172e48;margin:0;font:16px/1.5 Segoe UI,Arial,sans-serif}main{max-width:930px;margin:auto;padding:24px 16px}header{background:#112d4a;color:white;padding:26px;border-radius:16px}small{font-weight:700;letter-spacing:1.5px;color:#9de4db}h1,h2,p{margin:6px 0 12px}h1{font-size:clamp(23px,4vw,34px)}h2{font-size:19px}button,select,input{border:1px solid #bdcad7;font:inherit;padding:10px 14px;border-radius:8px;background:white;color:#172e48;max-width:100%}button,select{cursor:pointer;font-weight:600}button:hover{outline:2px solid #6393ab}.yes{background:#006b60;color:white;border-color:#006b60}.no{color:#a32537}article,section{background:white;padding:19px;border-radius:12px;margin:14px 0;border:1px solid #dce5ed}.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}input{flex:1;min-width:160px}b{color:#863607;background:#fff0d8;padding:5px 10px;border-radius:6px}output{display:block;font-weight:600;margin-top:10px;color:#174f62}li{overflow-wrap:anywhere;padding:8px}#stats{font-weight:600;margin:18px 0}#hint{color:#485d72}
+</style><main><header><small>DMI COMPUTER EDUCATION  /  PRACTICE</small><h1>Manager approvals</h1><div class="line"><select aria-label="Practice branch" id="branch"><option value="BR-NLI">Nelliady</option><option value="BR-C005">Kilinochchi</option></select><span id="today"></span></div></header>
+<p id="hint">Sample students only. Both roles are simulated. Refresh to reset. No live attendance, payments or messages.</p>
+<div id="stats"></div><div lang="ta">34 நாட்கள் வரை எச்சரிக்கை மட்டும். 35வது நாளிலிருந்து முகாமையாளர் அனுமதி தேவை. அனுமதி வழங்கிய பின் மீண்டும் ஸ்கேன் செய்யவும்.</div>
+<div id="cards"></div><section><h2>Decision history</h2><ol id="log"></ol></section></main><script>
+// Smart Campus pilot. Private Apps Script helpers only. Do not expose as RPC functions.
+// deps must be constructed server-side. No client-supplied roles, dates or fee flags.
+function campusGateV14_(deps) {
+  const branches = ['BR-NLI','BR-C005'];
+  const stop = (code,error) => ({success:false,code,error});
+  const review = () => stop('REVIEW','Manual verification required. No attendance saved by this check.');
+  function day(s) {
+    if(typeof s !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(s)) throw Error('Bad date');
+    const t = Date.parse(s+'T00:00:00Z');
+    if(!Number.isFinite(t)||new Date(t).toISOString().slice(0,10)!==s) throw Error('Invalid date');
+    return t/86400000;
+  }
+  function decide(rows,today) {
+    if(!Array.isArray(rows)||!rows.length) return null;
+    let daysLate = 0, balance = 0, overdueAmount = 0;
+    const ids = new Set();
+    for(const row of rows) {
+      if(!row || !row.id || ids.has(row.id) || !Number.isSafeInteger(row.remaining) || row.remaining<0) return null;
+      ids.add(row.id);
+      const age = day(today)-day(row.due);
+      balance += row.remaining;
+      if(!Number.isSafeInteger(balance)) return null;
+      if(row.remaining && age>0) {
+        daysLate = Math.max(daysLate,age);
+        overdueAmount += row.remaining;
+      }
+    }
+    return {daysLate,overdueAmount,totalBalance:balance,status:daysLate?'Overdue':balance?'Pending':'Paid'};
+  }
+  function process(token,request,approve) {
+    const lock = deps.lock();
+    if(!lock.tryLock(5000)) return stop('BUSY','Busy. Check attendance before retrying.');
+    try {
+      const user = deps.authenticate(token);
+      if(!user || !user.id || user.active!==true || !branches.includes(user.branch) ||
+          (approve ? user.role!=='manager' : user.role!=='reception')) return stop('DENIED','Access denied');
+      const ctx = deps.resolveForBranch(user.branch,request.qrCode,request.groupClassId);
+      if(!ctx || ctx.branch!==user.branch || !ctx.studentId || !ctx.classId || !ctx.enrollmentId) return review();
+      const today = deps.colomboDay();
+      day(today);
+      const key = JSON.stringify([ctx.branch,ctx.studentId,ctx.classId,ctx.enrollmentId,today]);
+      const data = deps.readFees(ctx);
+      if(!data || data.verified!==true || data.enrollmentId!==ctx.enrollmentId ||
+          data.branch!==ctx.branch || data.studentId!==ctx.studentId) return review();
+      const feeStatus = decide(data.installments,today);
+      if(!feeStatus) return review();
+      if(approve) {
+        const reason = typeof request.reason==='string'?request.reason.trim():'';
+        if(feeStatus.daysLate<=34 || !reason || reason.length>250) return stop('INVALID','Check approval reason and overdue status');
+        if (approve === 'reject') {
+          if (!deps.rejectOnce({key,manager:user.id,branch:user.branch,reason,day:today})) return review();
+          return {success:true,rejectedFor:today};
+        }
+        if(!deps.grantOnce({key,manager:user.id,branch:user.branch,reason,day:today})) return review();
+        return {success:true,approvedFor:today};
+      }
+      if(feeStatus.daysLate>34) {
+        const grant = deps.findGrant(key);
+        if(!grant || grant.key!==key || !grant.manager || grant.branch!==ctx.branch || grant.day!==today ||
+           grant.revoked!==false || !deps.activeManager(grant.manager,ctx.branch))
+          return Object.assign(stop('MANAGER_REQUIRED','Manager approval required before attendance. Ask the manager and rescan.'),{feeStatus});
+        feeStatus.managerApproved=true;
+      }
+      const result = deps.writeAttendanceOnce(key,ctx,user);
+      return Object.assign({},result,{feeStatus});
+    } catch(e) {
+      return stop('CHECK','Check the attendance register manually before retrying.');
+    } finally { lock.releaseLock(); }
+  }
+  return {rejectToday:(token,request)=>process(token,request,'reject'),scan:(token,request)=>process(token,request,false),approveToday:(token,request)=>process(token,request,true)};
+}
+
+function practiceOffice(branch,day) {
+ const accounts = {'BR-NLI':'NEL','BR-C005':'KIL'};
+ if (!Object.prototype.hasOwnProperty.call(accounts,branch)) throw Error('Invalid branch');
+ const records = [35,42,34].map((age,i)=>({
+  id:accounts[branch]+'-TEST-0'+(i+1),course:['Information Technology','Diploma in English','IELTS'][i],
+  due:new Date(Date.parse(day)-age*86400000).toISOString().slice(0,10),
+  age,amount:[8500,6000,12000][i],group:'G'+(i+1)
+ }));
+ const decisions=new Map(), attendance=new Set(), log=[];
+ const manager='Demo manager · '+accounts[branch];
+ function record(d,status){
+   if(decisions.has(d.key))return false;
+   const entry={...d,status,revoked:false,time:new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Colombo'}),student:JSON.parse(d.key)[1]};
+   decisions.set(d.key,entry);log.unshift(entry);return true;
+ }
+ const gate=campusGateV14_({
+  lock:()=>({tryLock:()=>true,releaseLock(){}}),
+  authenticate:role=>({role,branch,id:role==='manager'?manager:'Demo reception',active:true}),
+  resolveForBranch:(b,id,g)=>{const row=records.find(x=>x.id===id&&x.group===g);
+    return row&&{branch:b,studentId:id,classId:g,enrollmentId:'E-'+id}},
+  colomboDay:()=>day,
+  readFees:ctx=>{const row=records.find(x=>x.id===ctx.studentId);return {...ctx,verified:true,installments:[{id:'inst1',due:row.due,remaining:row.amount}]}},
+  grantOnce:d=>record(d,'Approved'),rejectOnce:d=>record(d,'Rejected'),
+  findGrant:k=>decisions.get(k)?.status==='Approved'?decisions.get(k):null,
+  activeManager:(id,b)=>id===manager&&b===branch,
+  writeAttendanceOnce:key=>{if(attendance.has(key))return {success:false,alreadyMarked:true};attendance.add(key);return {success:true}}
+ });
+ function run(row,action,reason=''){
+   const q={qrCode:row.id,groupClassId:row.group,reason};
+   if(action==='scan')return gate.scan('reception',q);
+   if(action==='approve')return gate.approveToday('manager',q);
+   if(action==='reject')return gate.rejectToday('manager',q);
+   throw Error('Unknown action');
+ }
+ return {records,log,run,attendance};
+}
+const el=id=>document.getElementById(id);
+const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Colombo'}).format(new Date());
+el('today').textContent=day+' · Sri Lanka';
+const offices=new Map();
+function draw(){
+ const branch=el('branch').value;
+ if(!offices.has(branch)) offices.set(branch,practiceOffice(branch,day));
+ const o=offices.get(branch);
+ el('stats').textContent=(o.records.filter(x=>x.age>34).length-o.log.length)+' pending  ·  '+o.log.length+' decisions  ·  '+o.attendance.size+' sample attendance records';
+ el('cards').replaceChildren();el('log').replaceChildren();
+ for(const entry of o.log){
+  const li=document.createElement('li');li.textContent=[entry.time,entry.manager,entry.student,entry.status,entry.reason].join(' · ');el('log').append(li);
+ }
+ if(!o.log.length)el('log').textContent='No decisions yet.';
+ for(const row of o.records){
+  const card=document.createElement('article'),d=o.log.find(x=>x.student===row.id);
+  card.innerHTML='<div class="line"><h2></h2><b></b></div><div></div><div class="controls"></div><output aria-live="polite"></output>';
+  card.querySelector('h2').textContent=row.id+' · '+row.course;
+  card.querySelector('b').textContent=d?d.status+' today':row.age>34?'Awaiting manager':'Warning only';
+  card.children[1].textContent='Due '+row.due+'  ·  '+row.age+' days late  ·  Rs. '+row.amount.toLocaleString('en-US')+' overdue';
+  const controls=card.querySelector('.controls'),out=card.querySelector('output');
+  function button(label,cls,fn){const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;controls.append(b)}
+  if(!d&&row.age>34){
+   const reason=document.createElement('input');reason.placeholder='Reason required';reason.setAttribute('aria-label','Decision reason for '+row.id);reason.maxLength=250;controls.append(reason);
+   function decide(action){const r=o.run(row,action,reason.value);if(r.success)draw();else out.textContent=r.error}
+   button('Approve today','yes',()=>decide('approve'));button('Reject','no',()=>decide('reject'));
+  }
+  button('Simulate scan','',()=>{const r=o.run(row,'scan');out.textContent=r.alreadyMarked?'Attendance already recorded.':r.success?'Sample attendance recorded.':d?.status==='Rejected'?'Rejected today. No attendance recorded.':r.error;el('stats').textContent=el('stats').textContent.replace(/\d+ sample/,o.attendance.size+' sample')});
+  el('cards').append(card);
+ }
+}
+el('branch').onchange=draw;draw();
+</script></html>

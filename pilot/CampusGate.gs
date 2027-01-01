@@ -47,6 +47,10 @@ function campusGateV14_(deps) {
       if(approve) {
         const reason = typeof request.reason==='string'?request.reason.trim():'';
         if(feeStatus.daysLate<=34 || !reason || reason.length>250) return stop('INVALID','Check approval reason and overdue status');
+        if (approve === 'reject') {
+          if (!deps.rejectOnce({key,manager:user.id,branch:user.branch,reason,day:today})) return review();
+          return {success:true,rejectedFor:today};
+        }
         if(!deps.grantOnce({key,manager:user.id,branch:user.branch,reason,day:today})) return review();
         return {success:true,approvedFor:today};
       }
@@ -63,5 +67,5 @@ function campusGateV14_(deps) {
       return stop('CHECK','Check the attendance register manually before retrying.');
     } finally { lock.releaseLock(); }
   }
-  return {scan:(token,request)=>process(token,request,false),approveToday:(token,request)=>process(token,request,true)};
+  return {rejectToday:(token,request)=>process(token,request,'reject'),scan:(token,request)=>process(token,request,false),approveToday:(token,request)=>process(token,request,true)};
 }
