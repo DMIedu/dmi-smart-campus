@@ -281,6 +281,7 @@
   </div>
   
   <script src="js/api.js"></script>
+  <script src="js/billing-pilot.js"></script>
   <script src="first-fee-entry.js"></script>
   <script>
     const user = requireAuth(['admin', 'reception']);
@@ -507,7 +508,7 @@
       renderFeeStatus(result);
       
       // Auto-close success after 3s — but NOT if there's an overdue fee decision needed
-      if (type === 'success' && !(result.feeStatus && result.feeStatus.status === 'Overdue')) {
+      if (type === 'success' && !(result.feeStatus && (result.feeStatus.status === 'Overdue' || result.feeStatus.needsFirstFeeEntry))) {
         setTimeout(closeResult, 3500);
       }
     }
@@ -528,6 +529,7 @@
         return;
       }
       
+      window._feeDecisionCtx = null;
       const fs = result.feeStatus;
       box.style.display = 'block';
       
@@ -545,22 +547,12 @@
         box.innerHTML = '🟡 <b>Fees: Pending</b> — Rs. ' + Number(fs.totalBalance).toLocaleString() + ' balance (no overdue yet)';
       } else if (fs.status === 'Overdue') {
         box.style.background = '#fee2e2'; box.style.color = '#991b1b';
-        box.innerHTML = 
-          '🔴 <b>OVERDUE: Rs. ' + Number(fs.overdueAmount).toLocaleString() + '</b><br>' +
-          '<div style="margin-top:0.5rem;display:flex;gap:0.375rem;flex-wrap:wrap;">' +
-            '<button onclick="handleFeeDecision(\'allow\')" style="background:#059669;color:white;border:none;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer;font-size:0.75rem;">✅ Allow Class</button>' +
-            '<button onclick="handleFeeDecision(\'block\')" style="background:#b91c1c;color:white;border:none;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer;font-size:0.75rem;">🚫 Block</button>' +
-            '<button onclick="handleFeeDecision(\'remind\')" style="background:#25d366;color:white;border:none;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer;font-size:0.75rem;">💬 Remind</button>' +
-          '</div>';
-        // Remember the student for the decision handler
-        window._feeDecisionCtx = {
-          studentId: result.student?.studentId,
-          registrationNumber: result.student?.regNumber,
-          studentName: result.student?.name,
-          phoneNumber: result.student?.phone || '',
-          overdueAmount: fs.overdueAmount,
-          daysLate: fs.daysLate || 0
-        };
+        // Display only. This response is received AFTER attendance processing.
+        const gate = billingGate(fs.daysLate);
+        box.textContent = gate === 'review' ? 'Verify the overdue date with reception.' :
+          fs.daysLate + ' days late. ' + (gate === 'warn' ?
+          'Remind the student. Attendance allowed.' :
+          'Manager review required. Pilot warning only. Attendance may already be recorded.');
       } else if (fs.status === 'NoActiveEnrollment' || fs.status === 'Unknown') {
         box.style.background = '#f1f5f9'; box.style.color = '#64748b';
         box.innerHTML = '⚪ <span style="font-size:0.75rem;">Not tracked in fees system</span>';

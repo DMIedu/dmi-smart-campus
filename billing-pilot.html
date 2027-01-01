@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DMI · Billing practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f7;color:#132f46;font:16px/1.5 system-ui}main{max-width:780px;margin:auto;padding:24px}header,section{padding:22px;border-radius:16px;background:white;margin:16px 0}header{background:#102e4a;color:white}h1,h2,p{margin:5px 0 12px}strong{color:#9d3906}label{display:block;font-weight:600}input,select,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #8da6b5;max-width:100%;margin:6px 0}button{background:#00695c;color:white;cursor:pointer;border:none}button:disabled{opacity:.5}output{display:block;font-weight:600}#receipt{white-space:pre-line;font:16px/1.8 monospace}a{color:inherit} @media print{main>*:not(#slip),button,select,label{display:none!important}body{background:white}main,section{padding:0}}
+</style><main>
+<header><a href="reception-dashboard.html">← Front desk</a><h1>Billing practice</h1>Sample data only · No payment or message is sent. Refresh to reset.</header>
+<section><label>Practice account<br><select id="branch"><option value="BR-NLI">Nelliady · TEST 01 · IT</option><option value="BR-C005">Kilinochchi · TEST 02 · English</option></select></label>
+<p id="summary"></p><label>Sample payment (Rs.)<br><input id="amount" type="number" min="1" step="1" placeholder="Enter amount"></label>
+<button id="pay">Create sample receipt</button><output id="notice" aria-live="polite"></output></section>
+<section id="slip" hidden><strong>TRAINING ONLY · NOT A VALID RECEIPT</strong><label>Receipt history<br><select id="history"></select></label><div id="receipt"></div><button id="print">Print sample</button></section>
+<section><h2>Attendance check</h2><label>Days after unpaid instalment due date<br><input id="days" type="number" value="34" min="1" step="1"></label><output id="gate" aria-live="polite"></output><p>Practice only. No attendance or approvals are saved.</p></section>
+</main><script src="js/billing-pilot.js"></script><script>
+'use strict';
+const el=id=>document.getElementById(id), money=n=>'Rs. '+n.toLocaleString('en-US');
+const book={'BR-NLI':{prefix:'NLI',name:'Nelliady · TEST 01 · IT',balance:29000,opening:6000,receipts:[]},
+'BR-C005':{prefix:'KIL',name:'Kilinochchi · TEST 02 · English',balance:20000,opening:5000,receipts:[]}};
+const current=()=>book[el('branch').value];
+function show(){
+ const a=current(),r=a.receipts[el('history').selectedIndex];
+ el('slip').hidden=!r;
+ el('receipt').textContent=r?['DMI Computer Education',a.name,r.number,'Previous balance '+money(r.before),'Sample paid '+money(r.amount),'Balance '+money(r.after)].join('\n'):'';
+}
+function refresh(){
+ const a=current(),sum=a.receipts.reduce((n,r)=>n+r.amount,0);
+ el('summary').textContent='Total '+money(a.balance+a.opening+sum)+' · Earlier payments '+money(a.opening)+' · Practice collection '+money(sum)+' · Balance '+money(a.balance);
+ el('history').replaceChildren(...a.receipts.map(r=>new Option(r.number,r.number)));
+ el('history').selectedIndex=a.receipts.length-1;
+ el('amount').value='';el('pay').disabled=true;el('notice').textContent='';show();
+}
+el('amount').oninput=()=>el('pay').disabled=!el('amount').value;
+el('pay').onclick=()=>{try{pilotReceipt(book,el('branch').value,el('amount').valueAsNumber,String(current().receipts.length+1));refresh()}catch(e){el('notice').textContent=e.message}};
+el('branch').onchange=refresh;el('history').onchange=show;el('print').onclick=()=>window.print();
+el('days').oninput=()=>el('gate').textContent=({review:'Enter a positive whole number of days.',warn:'Warning · Attendance allowed',manager:'Manager approval required'})[billingGate(el('days').valueAsNumber)];
+refresh();el('days').oninput();
+</script></html>
