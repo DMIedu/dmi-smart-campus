@@ -350,7 +350,7 @@
       // Optional vibration on mobile
       if (navigator.vibrate) navigator.vibrate(50);
       
-      const action = currentMode === 'teacher' ? 'markTeacherQR' : 'markStudentQRv2';
+      const action = currentMode === 'teacher' ? 'markTeacherQR' : 'pilotMarkStudentQRv14';
       const result = await apiCall(action, { qrCode });
       
       if (!result) return;
@@ -412,7 +412,7 @@
         card.addEventListener('click', async () => {
           const gcid = card.getAttribute('data-gcid');
           overlay.style.display = 'none';
-          const result = await apiCall('markStudentQRv2', { qrCode: student.qrCode, groupClassId: gcid });
+          const result = await apiCall('pilotMarkStudentQRv14', { qrCode: student.qrCode, groupClassId: gcid });
           if (result && result.success) {
             scanCount++;
             document.getElementById('scan-count-text').textContent = `${scanCount} successful scan${scanCount === 1 ? '' : 's'} this session`;
@@ -547,12 +547,16 @@
         box.innerHTML = '🟡 <b>Fees: Pending</b> — Rs. ' + Number(fs.totalBalance).toLocaleString() + ' balance (no overdue yet)';
       } else if (fs.status === 'Overdue') {
         box.style.background = '#fee2e2'; box.style.color = '#991b1b';
-        // Display only. This response is received AFTER attendance processing.
+        // The pilot endpoint must enforce the gate before writing attendance.
         const gate = billingGate(fs.daysLate);
+        if (gate === 'manager' && fs.managerApproved === true && result.success) {
+          box.textContent = 'Manager approved attendance for today.';
+          return;
+        }
         box.textContent = gate === 'review' ? 'Verify the overdue date with reception.' :
           fs.daysLate + ' days late. ' + (gate === 'warn' ?
           'Remind the student. Attendance allowed.' :
-          'Manager review required. Pilot warning only. Attendance may already be recorded.');
+          'Manager approval required. Ask the manager and rescan after approval.');
       } else if (fs.status === 'NoActiveEnrollment' || fs.status === 'Unknown') {
         box.style.background = '#f1f5f9'; box.style.color = '#64748b';
         box.innerHTML = '⚪ <span style="font-size:0.75rem;">Not tracked in fees system</span>';
