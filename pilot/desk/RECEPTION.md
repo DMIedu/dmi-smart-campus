@@ -36,3 +36,15 @@ All amounts are examples in Sri Lankan rupees. The warning shows elapsed days fr
 6. Disable the staging deployment after testing. Isolated properties use the prefix DMI_RECEIPT_PRACTICE_V14. with a limit of 60 receipts per branch. Archive or retire only the isolated test project.
 
 Automated tests use mock user records, a simulated DOM, a simulated Apps Script lock and properties. They do not verify an actual staff login, live fee parity, printer output, message delivery or real concurrent requests. A separate review is needed before any live deployment.
+
+## Local session check
+
+Run `node pilot/desk/session-replay.cjs` with two anonymized fixtures on standard input. Add `--serve` for a temporary loopback browser rehearsal. It creates a fresh practice ledger in process memory and stops accepting requests after 15 minutes. The printed URLs select sample roles. They grant no Campus access. Keep this test utility off any web deployment.
+
+Match the account ID, login name, reception role and branch between a successful sign-in record and its active staff record before substituting local aliases. Exclude secrets, contacts, names and student data. Do not save any original session row. Each entry in the two-element JSON array has these fields.
+
+- `staff` contains UserID, Username, BranchID, Role and Status.
+- `session` contains the same four identity fields, CreatedAt and ExpiresAt. Use ISO timestamps with the correct timezone. Both time intervals must include the test time.
+- Use test-staff-0 and desk-0 for the first ID and username and test-staff-1 and desk-1 for the second pair. Include one BR-NLI and one BR-C005 reception record. The script rejects unknown fields.
+
+The checks cover admission to the test handler, expiry, cross-branch denials, fee arithmetic, repeat requests, stale balances, PDF and message contents. This verifies downstream branch handling using login metadata. It cannot prove password validation, live session termination, or the path from a live dashboard to the pilot.
