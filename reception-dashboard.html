@@ -9,6 +9,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <style>
+    #practice-reports{border-top:1px solid #d9e3ec;margin-top:1.25rem;padding-top:1rem;color:#143752}
+    #practice-reports summary{font-weight:650;cursor:pointer;padding:9px 0}
+    #practice-reports small{font-size:.7rem;background:#fff0ce;color:#784206;padding:5px;border-radius:4px}
+    #practice-reports p{font-size:.84rem;margin:.6em 0;color:#465e73;line-height:1.55}
+    #practice-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px}
+    #practice-results section{border:1px solid #d8e5ec;background:#f7fbfb;padding:16px;border-radius:12px}
+    #practice-results strong{display:block;color:#065e57;padding-top:10px;border-top:1px solid #d8e5ec}
+    #practice-results details{font-size:.9rem}
+    #practice-reload{cursor:pointer}
     #dmi-practice{margin-top:1.25rem;padding-top:1rem;border-top:1px solid #d9e3ec}
     #dmi-practice h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:1rem;margin-bottom:6px}
     #dmi-practice small{font-size:.69rem;color:#794700;background:#ffefc4;border-radius:5px;padding:4px 9px;letter-spacing:.05em}
@@ -317,15 +326,18 @@
           <span class="action-label">Reports</span>
         </a>
       </div>
+      <details id="practice-reports" hidden>
+        <summary>Billing reports <small>TRAINING ONLY</small></summary>
+        <button id="practice-reload" type="button" class="btn btn-secondary">Refresh reports</button>
+        <p id="practice-message" role="status"></p>
+        <div id="practice-results"></div>
+      </details>
       <section id="dmi-practice" aria-label="Billing practice" hidden>
         <h3>Billing practice <small>TRAINING ONLY</small></h3>
-        <p>Use sample records only. No money is collected or messages sent. Reloading clears the test bills.</p>
+        <p>Today’s practice bills are shared within your branch. No money is collected or messages sent.</p>
         <div class="quick-actions">
           <button type="button" class="action-tile" data-practice-view="bill"><span class="action-icon" aria-hidden="true">🧾</span><span class="action-label">New Bill</span></button>
-          <button type="button" class="action-tile" data-practice-view="status"><span class="action-icon" aria-hidden="true">🎓</span><span class="action-label">Student Fee Status</span></button>
-          <button type="button" class="action-tile" data-practice-view="outstanding"><span class="action-icon" aria-hidden="true">📋</span><span class="action-label">Outstanding List</span></button>
-          <button type="button" class="action-tile" data-practice-view="reprint"><span class="action-icon" aria-hidden="true">🖨️</span><span class="action-label">Receipt Reprint</span></button>
-          <button type="button" class="action-tile" data-practice-view="messages"><span class="action-icon" aria-hidden="true">💬</span><span class="action-label">Email &amp; WhatsApp Preview</span></button>
+          <button type="button" class="action-tile" data-practice-view="today"><span class="action-icon" aria-hidden="true">📅</span><span class="action-label">Today’s Bills</span></button>
         </div>
       </section>
     </div>
@@ -372,7 +384,77 @@
     <p role="status" id="dmi-practice-progress">Opening sample records…</p>
   </dialog>
   <script>
-// The dashboard alone has the signed-in session. The sandbox receives only an allowed branch and view.
+// Only synthetic selections and amounts from the two pilot branches belong here.
+// The isolated frame never receives login details, Campus records or contacts.
+
+// Administrative view. The service independently checks the signed-in account for every report.
+function bindPracticeReports(user){
+  if(user?.role!=='admin'||!user.userId)return null;
+  const panel=document.getElementById('practice-reports'),body=document.getElementById('practice-results');
+  const message=document.getElementById('practice-message'),reload=document.getElementById('practice-reload');
+  let valid=false,serial=0,expiry,midnight;
+  function clear(){
+    serial++;body.replaceChildren();message.textContent='';reload.disabled=false;
+    clearTimeout(midnight);
+  }
+  function reset(){
+    valid=false;clearTimeout(expiry);clear();panel.open=false;panel.hidden=true;
+  }
+  function active(){
+    const current=getUser();
+    return valid&&current?.role==='admin'&&current.userId===user.userId;
+  }
+  const make=(tag,value)=>{const x=document.createElement(tag);x.textContent=value;return x};
+  const money=n=>'Rs. '+n.toLocaleString('en-US');
+  function render(day,today){
+    const box=document.createElement('section'),stamp=day.day.slice(2).replace(/-/g,'');
+    box.append(make('h4',(today?'Today':'Yesterday')+' · '+day.day));
+    let sum=0;
+    for(const [id,label] of [['nli','Nelliady'],['kil','Kilinochchi']]){
+      const rows=day[id],total=rows.reduce((n,r)=>n+r[1],0);
+      sum+=total;
+      const details=document.createElement('details');
+      details.append(make('summary',label+' · '+rows.length+(rows.length===1?' bill':' bills')+' · '+money(total)));
+      if(!rows.length)details.append(make('p','No practice bills for this day.'));
+      for(let i=rows.length-1;i>=0;i--){
+        const [s,amount,method,seconds]=rows[i];
+        const prefix=id.toUpperCase(),ref=prefix+'-'+stamp+'-'+String(i+1).padStart(4,'0');
+        const time=new Date(seconds*1000).toISOString().slice(11,19);
+        details.append(make('p',[time,ref,prefix+'-TEST-0'+(s+1),['Cash','Card','Bank transfer'][method],money(amount)].join(' · ')));
+      }
+      box.append(details);
+    }
+    box.append(make('strong','Both branches · '+money(sum)));
+    return box;
+  }
+  async function load(){
+    clear();
+    if(!active()||!panel.open)return;
+    const request=serial;
+    message.textContent='Loading practice bills…';reload.disabled=true;
+    try{
+      const data=await apiCall('campusPracticeDay',{op:'report'});
+      if(request!==serial||!panel.open||!active())return;
+      if(data?.success!==true||data.practice!==true||data.days?.length!==2)throw Error();
+      body.append(render(data.days[0],true),render(data.days[1],false));
+      message.textContent='Sri Lanka time. Open a branch to view its practice receipts. No money was collected.';
+      midnight=setTimeout(load,86400000-(Date.now()+19800000)%86400000+100);
+    }catch(_){
+      if(request===serial)message.textContent='Practice reports unavailable. Refresh to try again.';
+    }finally{if(request===serial)reload.disabled=false}
+  }
+  panel.ontoggle=()=>panel.open?load():clear();
+  reload.onclick=load;
+  window.addEventListener('pagehide',reset);
+  window.addEventListener('storage',e=>{if(!e.key||['dmi_user','dmi_token'].includes(e.key))reset()});
+  return result=>{
+    if(result?.success!==true||(result.role&&result.role!=='admin')){reset();return}
+    valid=true;
+    if(!active()){reset();return}
+    panel.hidden=false;clearTimeout(expiry);expiry=setTimeout(reset,110000);
+  };
+}
+
 function bindBillingPractice(user) {
   const places={'BR-NLI':'Nelliady','BR-C005':'Kilinochchi'};
   if(user?.role!=='reception'||!user.userId||!Object.prototype.hasOwnProperty.call(places,user.branchId))return null;
@@ -403,6 +485,7 @@ function bindBillingPractice(user) {
   }
   function openPractice(next){
     if(!current()||panel.hidden){discard();return}
+    if(next!=='bill'&&next!=='today')return;
     view=next;dialog.showModal();
     if(ready){send();return}
     if(frame)return;
@@ -411,7 +494,7 @@ function bindBillingPractice(user) {
     frame.title='DMI billing practice';
     frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');
     frame.referrerPolicy='no-referrer';
-    frame.src='reception-practice-v1.html';
+    frame.src='reception-practice-v1.html?daily=3';
     timer=setTimeout(()=>{
       if(!ready&&frame){
         frame.remove();frame=null;
@@ -420,9 +503,36 @@ function bindBillingPractice(user) {
     },12000);
     dialog.append(frame);
   }
-  window.addEventListener('message',event=>{
-    if(!frame||event.source!==frame.contentWindow||event.origin!=='null'||event.data!=='dmi-practice-ready')return;
-    clearTimeout(timer);progress.hidden=true;ready=true;send();
+  async function handleSample(m,source){
+    if(!current()||panel.hidden||!frame||source!==frame.contentWindow||!dialog.open)return null;
+    // Send only the sample selection. Do not relay arbitrary messages as Campus API arguments.
+    const q={op:m.op,branch};
+    if(m.op==='add'){
+      if(![0,1,2].includes(m.sample)||![0,1,2].includes(m.method)||
+         !Number.isSafeInteger(m.rupees)||m.rupees<1||!Number.isSafeInteger(m.position)||
+         typeof m.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(m.day))return null;
+      Object.assign(q,{sample:m.sample,method:m.method,rupees:m.rupees,position:m.position,day:m.day});
+    }
+    const data=await apiCall('campusPracticeDay',q);
+    if(data?.success!==true||data.practice!==true||data.branch!==branch||
+       !Array.isArray(data.rows)||!data.rows.every(row=>Array.isArray(row)&&row.length===4&&row.every(Number.isSafeInteger)))return null;
+    return {day:data.day,rows:data.rows,added:data.added===true};
+  }
+  window.addEventListener('message',async event=>{
+    if(!frame||event.source!==frame.contentWindow||event.origin!=='null')return;
+    const m=event.data,source=event.source;
+    if(m==='dmi-practice-ready-daily'){
+      clearTimeout(timer);progress.hidden=true;ready=true;send();
+      return;
+    }
+    if(!ready||m?.type!=='dmi-sample-day'||m.branch!==branch||
+        !Number.isSafeInteger(m.id)||!['read','add'].includes(m.op))return;
+    let result=null;
+    try {
+      result=await handleSample(m,source);
+    }catch(_){ /* Keep training data unavailable when the request fails. */ }
+    if(current()&&!panel.hidden&&frame&&source===frame.contentWindow)
+      source.postMessage({type:'dmi-sample-result',id:m.id,branch,result},'*');
   });
   window.addEventListener('storage',event=>{
     if(!event.key||event.key==='dmi_user'||event.key==='dmi_token'){closed=true;discard()}
@@ -445,7 +555,7 @@ function bindBillingPractice(user) {
     const user = requireAuth(['admin', 'reception']);
     if (!user) throw 'redirect';
     let dmiPracticeUpdate;
-    try { dmiPracticeUpdate = window.bindBillingPractice?.(user); } catch (_) { /* Keep the existing dashboard independent. */ }
+    try { dmiPracticeUpdate = user.role==='admin' ? window.bindPracticeReports?.(user) : window.bindBillingPractice?.(user); } catch (_) { /* Keep the existing dashboard independent. */ }
     document.getElementById('fo-bar').hidden = false;
     document.getElementById('admin-courses-action').hidden = user.role !== 'admin';
     
