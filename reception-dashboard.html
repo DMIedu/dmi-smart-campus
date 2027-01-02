@@ -326,6 +326,7 @@
           <span class="action-label">Reports</span>
         </a>
       </div>
+      <p id="practice-wait" style="margin-top:14px;color:#43576b;font-size:.9rem" role="status" hidden>Checking billing access…</p>
       <details id="practice-reports" hidden>
         <summary>Billing reports <small>SUPER ADMIN · TRAINING ONLY</small></summary>
         <button id="practice-reload" type="button" class="btn btn-secondary">Refresh reports</button>
@@ -394,6 +395,51 @@ const billingOffices={"BR-NLI":["Nelliady","NLI"],"BR-C005":["Kilinochchi","KIL"
 function isDirectorView(u){
   return u?.role==='admin'&&u.owner===true&&u.userId==='DMI-DIRECTOR';
 }
+// Billing has a separate read-only permission check. Never wait for attendance statistics.
+function watchPracticeAccess(account,update){
+  const director=isDirectorView(account),id=account.userId,branch=account.branchId;
+  const status=document.getElementById('practice-wait');
+  let serial=0,next,timeout;
+  function current(){
+    const u=getUser();
+    return !!u&&u.userId===id&&(director?isDirectorView(u):u.role==='reception'&&u.branchId===branch);
+  }
+  function stop(){
+    ++serial;clearTimeout(next);clearTimeout(timeout);
+    status.hidden=true;update(null);
+  }
+  function failed(){
+    stop();
+    if(!current())return;
+    status.textContent='Billing practice unavailable. Retrying automatically…';
+    status.hidden=false;
+    next=setTimeout(check,20000);
+  }
+  async function check(){
+    if(!current()){stop();return}
+    clearTimeout(next);clearTimeout(timeout);
+    const request=++serial;
+    timeout=setTimeout(()=>{if(request===serial)failed()},30000);
+    try{
+      const response=await apiCall('campusPracticeDay',director?{op:'report'}:{op:'read',branch});
+      if(request!==serial)return;
+      clearTimeout(timeout);
+      if(!current()){stop();return}
+      if(response?.success!==true||response.practice!==true||
+         (director?!Array.isArray(response.days)||response.days.length!==2:
+          response.branch!==branch||!Array.isArray(response.rows))){failed();return}
+      status.hidden=true;
+      update(director?{success:true,role:'admin'}:
+        {success:true,role:'reception',branchId:response.branch,branchName:billingOffices[response.branch][0]});
+      next=setTimeout(check,75000);
+    }catch(_){if(request===serial)failed()}
+  }
+  window.addEventListener('pagehide',stop);
+  window.addEventListener('pageshow',e=>{if(e.persisted&&current())check()});
+  window.addEventListener('storage',()=>{if(!current())stop()});
+  status.hidden=false;check();
+}
+
 function bindPracticeReports(user){
   if(!isDirectorView(user))return null;
   const panel=document.getElementById('practice-reports'),body=document.getElementById('practice-results');
@@ -578,10 +624,9 @@ function bindBillingPractice(user) {
   <script>
     const user = requireAuth(['admin', 'reception']);
     if (!user) throw 'redirect';
-    let dmiPracticeUpdate;
     try {
       const bills=window.bindBillingPractice?.(user),reports=window.bindPracticeReports?.(user);
-      dmiPracticeUpdate=result=>{bills?.(result);reports?.(result)};
+      if(bills||reports)watchPracticeAccess(user,result=>{bills?.(result);reports?.(result)});
     } catch (_) { /* Keep the existing dashboard independent. */ }
     document.getElementById('fo-bar').hidden = false;
     document.getElementById('admin-courses-action').hidden = user.role !== 'admin';
@@ -606,7 +651,7 @@ function bindBillingPractice(user) {
     // Load dashboard data
     async function loadDashboard() {
       const result = await apiCall('dashboardReception');
-      try { dmiPracticeUpdate?.(result); } catch (_) { /* Practice cannot block reception. */ }
+
       
       if (!result || !result.success) {
         showToast(result?.error || 'Failed to load dashboard', 'error');
@@ -636,23 +681,29 @@ function bindBillingPractice(user) {
       if (result.recentScans.length === 0) {
         scanList.innerHTML = '<div class="empty-state">No scans yet today.</div>';
       } else {
+        const display=value=>{const el=document.createElement('span');el.textContent=String(value??'');return el.innerHTML};
         scanList.innerHTML = result.recentScans.map(s => `
           <div class="scan-row">
-            <div class="scan-avatar">${(s.name || '?').charAt(0).toUpperCase()}</div>
+            <div class="scan-avatar">${display((s.name || '?').charAt(0).toUpperCase())}</div>
             <div class="scan-info">
-              <div class="scan-name">${s.name || 'Unknown'}</div>
-              <div class="scan-meta">${s.regNumber}</div>
+              <div class="scan-name">${display(s.name || 'Unknown')}</div>
+              <div class="scan-meta">${display(s.regNumber)}</div>
             </div>
-            <div class="scan-time">${formatTime(s.time)}</div>
+            <div class="scan-time">${display(formatTime(s.time))}</div>
           </div>
         `).join('');
       }
     }
     
-    loadDashboard();
-    
-    // Auto-refresh every 30 seconds
-    setInterval(loadDashboard, 30000);
+    // Skip overlapping attendance queries on slow connections.
+    let loadingDashboard=false;
+    async function refreshDashboard(){
+      if(loadingDashboard)return;
+      loadingDashboard=true;
+      try{await loadDashboard()}finally{loadingDashboard=false}
+    }
+    refreshDashboard();
+    setInterval(refreshDashboard,30000);
   </script>
 </body>
 </html>
