@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>DMI | Reception practice</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}body{margin:0;background:#eff4f6;color:#142f46;font:15px/1.48 "Segoe UI",system-ui,sans-serif}header{background:#112e46;color:white;border-bottom:4px solid #21b3a1}header div,main{width:min(1010px,93%);margin:auto}header div,.row,footer,.ledger{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}header div{padding:17px 0}header strong{font-size:21px;letter-spacing:.2px}header b{background:#ffe7aa;color:#6d4300;border-radius:6px;padding:5px 10px;font-size:12px;letter-spacing:1.2px}main{padding:25px 0 32px}h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,33px);line-height:1.25;letter-spacing:-.8px}h2{font-size:19px;letter-spacing:-.3px}p,small,label,footer{color:#465f72}small,label{font-size:13px;font-weight:600}.eyebrow{color:#06675f;font-weight:700;font-size:12px;letter-spacing:1.2px;margin-bottom:7px}#chooser{margin:24px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}.card{background:white;border:1px solid #d6e2e7;border-radius:15px;padding:23px;box-shadow:0 3px 8px #12395506;min-width:0}button,select,input{font:inherit;border-radius:8px;min-height:44px}button{background:#00665f;color:white;border:0;font-weight:600;padding:10px 18px;cursor:pointer}button:hover{background:#004940}button:disabled{opacity:.55;cursor:default}button.alt{background:#eaf2f5;color:#173b57}button.alt:hover{background:#d9e8ee}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #df9b18;outline-offset:3px}select,input{padding:9px;border:1px solid #aabcc9;color:#142f46;background:white;width:100%}label{display:block;margin:16px 0 5px}#course{font-weight:600;margin:10px 0 13px}dl{margin:12px 0}dl div{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:7px 0}dd{font-weight:600;font-variant-numeric:tabular-nums;margin:0}.balance{border-top:1px solid #dce5eb;margin-top:4px;padding-top:11px;color:#00665f;font-weight:600}.balance dd{font-size:20px}#warning{background:#fff5e2;color:#86430e;padding:10px 13px;border-radius:8px;font-size:14px}#pay,#confirm{width:100%;margin-top:16px}#preview,#advice,#msg{margin-top:13px}#msg{color:#993709;font-weight:600}#preview{font-weight:600}#advice,footer{font-size:13px}#success{background:#ddf5ed;border:1px solid #a9dccc;margin-bottom:18px}#success h2{color:#00564e}pre{font-size:14px;line-height:1.55;font-family:inherit;white-space:pre-wrap;border-left:3px solid #0c8278;padding-left:12px}summary{cursor:pointer;font-size:14px;margin-top:14px;font-weight:600;color:#065e59}.ledger{border-top:1px solid #dbe5ea;padding:12px 0;margin-top:12px;font-variant-numeric:tabular-nums}.ledger button{min-height:38px;padding:6px 13px}#count{margin:7px 0 0}footer{margin-top:16px}.choice{display:flex;flex-direction:column;gap:10px}.choice b{font-size:22px}.choice button{margin-top:8px}#back{margin-left:auto}#review{background:#edf6f6;border-radius:9px;padding:15px;margin-top:14px}#change{width:100%;margin-top:8px}
+@media(max-width:700px){.grid{grid-template-columns:1fr;gap:13px}.card{padding:18px}main{padding-top:19px}.row{gap:10px}#back{margin:0}header strong{font-size:17px}header b{font-size:11px}}
+</style></head><body>
+<header><div><strong>DMI <span style="font-weight:400">Computer Education</span></strong><b>TRAINING ONLY</b></div></header>
+<main>
+<div class="row"><div><p class="eyebrow" id="mode">RECEPTION</p><h1 id="title">Test billing</h1></div><button id="back" hidden class="alt">Switch test branch</button></div>
+<p id="msg" role="alert"></p>
+
+<section id="desk" hidden>
+<div class="grid">
+<div class="card"><h2>1. Check the fees</h2>
+<label for="student">Sample student</label><select id="student"></select><p id="course"></p>
+<dl><div><dt>Course fee</dt><dd id="fee"></dd></div><div><dt>Registration</dt><dd id="reg"></dd></div><div><dt>Total fees</dt><dd id="total"></dd></div><div><dt>Already paid</dt><dd id="paid"></dd></div><div class="balance"><dt>Balance</dt><dd id="balance"></dd></div></dl>
+<p id="warning"></p></div>
+<div class="card"><h2>2. Make a test bill</h2>
+<label for="amount">Practice payment in rupees</label><input inputmode="numeric" id="amount" maxlength="8" autocomplete="off">
+<label for="method">Payment method</label><select id="method"><option>Cash</option><option>Card</option><option>Bank transfer</option></select>
+<p id="preview" aria-live="polite"></p><button id="pay">Review test bill</button>
+<div id="review" hidden><p id="check"></p><button id="confirm">Confirm test bill</button><button class="alt" id="change">Edit amount</button></div>
+<p id="advice">Use sample amounts only. No money is collected.</p></div>
+</div>
+<section id="success" class="card" hidden aria-live="polite"><div class="row"><div><h2 id="serial"></h2><p id="summary"></p></div><button id="save">Download sample PDF</button></div>
+<details id="draft"><summary>Email &amp; WhatsApp preview</summary><pre id="text"></pre><small>Preview only. Sending is disabled.</small></details></section>
+<section class="card"><div class="row"><h2>Branch receipts</h2><button class="alt" id="refresh">Refresh list</button></div><p id="count"></p><div id="history"></div></section>
+</section>
+<footer><span id="foot">Sample records only. Email and WhatsApp sending are off.</span><span>Smart Campus · DMI Fees</span></footer>
+<noscript>Download this file and open it in Chrome or Edge with JavaScript enabled.</noscript>
+</main>
+<script src="js/reception-test-stage.js"></script><script>
+/* DMI Fees V14. Pure ledger and receipt logic, shared with the test server. */
+function deskEngine() {
+  'use strict';
+  const branches = {'BR-NLI':{name:'Nelliady',prefix:'NLI'},'BR-C005':{name:'Kilinochchi',prefix:'KIL'}};
+  const money=n=>'Rs. '+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  const requireValue=(v,msg)=>{if(!v)throw Error(msg)};
+  const safe=n=>Number.isSafeInteger(n)&&n>=0&&n<=99999999;
+  function dateOK(s) {
+    return typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+      Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;
+  }
+  function clock(now=new Date()){
+    const local=new Date(now.getTime()+19800000).toISOString();
+    return local.slice(0,10)+' '+local.slice(11,19);
+  }
+  function sample(day) {
+    requireValue(dateOK(day),'Invalid training date');
+    const offset=d=>new Date(Date.parse(day)+d*86400000).toISOString().slice(0,10);
+    return Object.keys(branches).flatMap((branch,i)=>{
+      const p=branches[branch].prefix;
+      return [0,1,2].map((j)=>{
+        const it=i===0?j!==1:j===1;
+        const opening=j===2?0:it?6000:5000;
+        const amounts=it?[10000,8500,8500,8000]:[8000,8500,8500];
+        const id=p+'-TEST-0'+(j+1);
+        const start=[-35,-34,0][j];
+        return {branch,id,name:'Practice student '+(i*3+j+1),course:it?'Information Technology':'Diploma in English',
+          fee:it?34000:24000,registration:1000,opening,
+          schedule:amounts.map((amount,k)=>({due:offset(start+k*25),amount})),email:id.toLowerCase()+'@example.invalid'};
+      });
+    });
+  }
+  function status(s,paid,day){
+    requireValue(s && dateOK(day) && safe(s.fee) && safe(s.registration) && safe(s.opening) && safe(paid) && paid>=s.opening,'Check fee record');
+    const total=s.fee+s.registration;
+    requireValue(safe(total)&&total>0&&paid<=total&&Array.isArray(s.schedule)&&s.schedule.length,'Verify enrolment');
+    let left=paid,sum=0,overdue=0,days=0,first=null,prev='';
+    const rows=s.schedule.map((x,i)=>{
+      requireValue(dateOK(x.due)&&x.due>=prev&&safe(x.amount)&&x.amount,'Verify instalments');
+      prev=x.due; sum+=x.amount;
+      const used=Math.min(left,x.amount),remaining=x.amount-used;
+      left-=used;
+      const age=(Date.parse(day)-Date.parse(x.due))/86400000;
+      if(remaining&&age>0){overdue+=remaining;days=Math.max(days,age)}
+      if(remaining&&!first)first={due:x.due,amount:remaining};
+      return {id:s.id+'-'+i,due:x.due,amount:x.amount,remaining};
+    });
+    requireValue(sum===total,'The schedule does not match the fee total');
+    return {total,paid,balance:total-paid,overdue,days,first,rows};
+  }
+  function account(s,ledger,day){
+    const paid=ledger.filter(r=>r.branch===s.branch&&r.id===s.id).reduce((a,r)=>a+r.amount,s.opening);
+    return status(s,paid,day);
+  }
+  function prepare(user,students,ledger,q,stamp) {
+    requireValue(user&&user.active===true&&['admin','reception'].includes(user.role)&&user.id,'Sign in again');
+    requireValue(q&&typeof q.branch==='string'&&Object.prototype.hasOwnProperty.call(branches,q.branch)&&
+      (user.role==='admin'||user.branch===q.branch),'Branch access denied');
+    requireValue(typeof q.request==='string'&&/^[a-zA-Z0-9_-]{12,80}$/.test(q.request),'Missing payment reference');
+    const old=ledger.find(r=>r.request===q.request);
+    if(old){
+      requireValue(old.branch===q.branch&&old.id===q.id&&old.amount===q.amount&&old.method===q.method&&old.cashier===user.id,'Reference already used');
+      return {receipt:old,replay:true};
+    }
+    const matches=students.filter(x=>x.branch===q.branch&&x.id===q.id);
+    requireValue(matches.length===1,'Check student and branch');
+    const s=matches[0],day=stamp.slice(0,10);
+    const before=account(s,ledger,day);
+    requireValue(q.expected===before.balance,'Balance changed. Refresh before paying.');
+    requireValue(safe(q.amount)&&q.amount>0&&q.amount<=before.balance,'Use whole rupees within the current balance.');
+    requireValue(['Cash','Card','Bank transfer'].includes(q.method),'Choose a payment method.');
+    const state=status(s,before.paid+q.amount,day);
+    const branch=branches[s.branch];
+    const seq=ledger.filter(r=>r.branch===s.branch).reduce((m,r)=>Math.max(m,r.seq),0)+1;
+    requireValue(Number.isSafeInteger(seq)&&seq>0,'Check receipt sequence');
+    const serial=branch.prefix+'-'+String(seq).padStart(4,'0');
+    requireValue(!ledger.some(r=>r.serial===serial),'Receipt conflict');
+    return {replay:false,receipt:Object.freeze({serial,seq,branch:s.branch,label:branch.name,id:s.id,name:s.name,
+      course:s.course,stamp,total:state.total,registration:s.registration,fee:s.fee,opening:s.opening,
+      before:before.balance,amount:q.amount,paid:state.paid,after:state.balance,next:state.first,
+      method:q.method,request:q.request,cashier:user.id,training:true})};
+  }
+  function message(r){
+    return ['DMI Computer Education | '+r.label,(r.training?'TRAINING ONLY | ':'')+'Receipt '+r.serial,
+      r.stamp+' (Sri Lanka)',r.course,'Received '+money(r.amount)+' by '+r.method,
+      'Balance '+money(r.after),r.next?'Next unpaid instalment: '+money(r.next.amount)+' due '+r.next.due:'Paid in full',
+      'Thank you.'].join('\n');
+  }
+  return {branches,money,clock,sample,status,account,prepare,message};
+}
+// A5 receipt using the PDF standard fonts. All stream offsets count ASCII bytes.
+function deskPdf(r) {
+  const {money}=deskEngine();
+  const c=[],navy='0.06 0.16 0.26',teal='0.01 0.39 0.36',gray='0.28 0.36 0.43',white='1 1 1',pale='0.91 0.96 0.95';
+  const rect=(x,y,w,h,col)=>c.push(col+' rg '+[x,y,w,h].join(' ')+' re f');
+  function label(x,y,value,size=10,bold=false,color=navy,width=362){
+    let s=String(value);
+    if(/[^\x20-\x7E]/.test(s))throw Error('Check PDF text before sending');
+    const charWidths=" !'.,:;ijlI|".split('');
+    const sum=Array.from(s).reduce((n,ch)=>n+(charWidths.includes(ch)?.29:/[WM@%]/.test(ch)?.94:/[A-Z]/.test(ch)?.72:.58),0);
+    size=Math.min(size,width/Math.max(sum,1));
+    if(size<6)throw Error('Receipt text too long');
+    c.push('BT /'+(bold?'B':'R')+' '+size.toFixed(2)+' Tf '+color+' rg '+x+' '+y+' Td ('+s.replace(/([\\()])/g,'\\$1')+') Tj ET');
+  }
+  rect(0,510,420,85,navy);rect(0,505,420,5,teal);
+  label(27,558,'DMI',23,true,white);label(84,559,'COMPUTER EDUCATION',11,true,white);
+  label(28,532,r.label+'  /  '+r.stamp+'  SLST',10,false,white);
+  label(27,472,'Payment receipt',19,true);label(291,473,r.serial,14,true,teal,107);
+  if(r.training){rect(27,431,366,24,'1 0.94 0.82');label(39,439,'PRACTICE ONLY   /   NOT A VALID PAYMENT RECEIPT',10,true,'0.53 0.23 0.02')}
+  label(28,409,'STUDENT',8,true,gray);label(28,392,r.name+'   /   '+r.id,12,true);
+  label(28,368,'COURSE',8,true,gray);label(28,352,r.course,11,true);
+  rect(28,338,364,1,'0.83 0.87 0.9');
+  const row=(y,a,b)=>{label(28,y,a,10,false,gray,217);label(263,y,b,11,true,navy,126)};
+  row(317,'Course fee',money(r.fee));row(296,'Registration fee',money(r.registration));row(275,'Total payable',money(r.total));
+  row(254,'Previous balance',money(r.before));
+  rect(27,206,366,36,teal);label(38,220,'Payment received',12,true,white);label(263,220,money(r.amount),13,true,white,124);
+  row(186,'Total paid to date',money(r.paid));row(165,'Remaining balance',money(r.after));
+  rect(27,100,366,48,pale);label(39,129,r.next?'OLDEST UNPAID INSTALMENT':'PAYMENT STATUS',8,true,teal);
+  label(39,111,r.next?money(r.next.amount)+'   /   Due '+r.next.due:'Paid in full',11,true,teal);
+  label(28,79,'Method: '+r.method+'    /    Recorded by: '+r.cashier,9,false,gray);
+  label(28,53,'Thank you for learning with DMI.',11,true);
+  label(28,33,r.training?'Synthetic record. No funds collected.':'Please keep this receipt for your records.',9,false,gray);
+  const stream=c.join('\n')+'\n';
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 595] /Resources << /Font << /R 4 0 R /B 5 0 R >> >> /Contents 6 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>',
+    '<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream'];
+  let pdf='%PDF-1.4\n',xref='xref\n0 7\n0000000000 65535 f \n';
+  objs.forEach((o,i)=>{xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+  return pdf+xref+'trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n';
+}
+
+function receptionUI(bridge) {
+  'use strict';
+  const E=deskEngine(), $=id=>document.getElementById(id);
+  const text=(id,s)=>$(id).textContent=s, money=E.money, day=()=>E.clock().slice(0,10);
+  let branch, students, ledger, revision, student, state, pending, busy=false;
+  function lock(value){
+    busy=value;
+    for(const id of ['student','amount','method','nli','kil','back','confirm','change','refresh','pay'])
+      if($(id))$(id).disabled=value;
+  }
+  function clear() {
+    $('desk').hidden=true;
+    $('success').hidden=true;
+    $('review').hidden=true;
+    $('history').replaceChildren();
+    $('student').replaceChildren();
+    $('save').onclick=null;
+    for(const id of ['serial','summary','text','course','total','balance','fee','reg','paid','warning','count','check','preview'])text(id,'');
+    pending=student=state=revision=null;
+    students=[];ledger=[];
+    $('amount').value='';
+    $('method').value='Cash';
+  }
+  function amount() {
+    const s=$('amount').value.trim();
+    return /^[1-9][0-9]{0,7}$/.test(s)&&Number(s)<=state.balance ? Number(s) : 0;
+  }
+  function preview(){
+    const n=amount();
+    $('pay').disabled=!n||busy;
+    text('preview',n?'Balance after payment '+money(state.balance-n):state.balance?'Enter whole rupees up to '+money(state.balance)+'.':'Paid in full.');
+  }
+  function edit(){
+    pending=null;
+    $('review').hidden=true;
+    $('pay').hidden=false;
+    for(const id of ['amount','method','student'])$(id).disabled=false;
+    preview();
+  }
+  function choose(){
+    student=students.find(s=>s.id===$('student').value);
+    state=E.account(student,ledger,day());
+    text('course',student.course);
+    for(const [id,v] of Object.entries({fee:student.fee,reg:student.registration,total:state.total,paid:state.paid,balance:state.balance}))text(id,money(v));
+    text('warning',state.overdue?money(state.overdue)+' overdue. Oldest unpaid instalment due '+state.first.due+' ('+state.days+' days ago).':state.first?'Next payment due '+state.first.due+'.':'Paid in full.');
+    $('amount').value=state.paid===student.opening?String(branch==='BR-NLI'?5000:3000):'';
+    $('success').hidden=true;
+    edit();
+  }
+  function receipt(r){
+    $('success').hidden=false;
+    $('draft').open=false;
+    text('serial',r.serial+'  ·  Practice receipt');
+    text('summary',r.id+'  ·  Paid '+money(r.amount)+'  ·  Balance '+money(r.after));
+    text('text',E.message(r));
+    $('save').onclick=()=>{
+      const url=URL.createObjectURL(new Blob([deskPdf(r)],{type:'application/pdf'}));
+      const a=document.createElement('a');
+      a.href=url;a.download='DMI_'+r.serial+'_Sample.pdf';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    };
+  }
+  function review(){
+    if(busy||!amount()||pending)return;
+    pending={id:student.id,method:$('method').value,branch,revision,expected:state.balance,amount:amount(),request:crypto.randomUUID()};
+    text('check',student.id+' · '+money(pending.amount)+' by '+pending.method+' · '+E.branches[branch].name);
+    $('review').hidden=false;
+    $('pay').hidden=true;
+    $('success').hidden=true;
+    for(const id of ['student','amount','method'])$(id).disabled=true;
+  }
+  function history(){
+    const h=$('history');h.replaceChildren();
+    text('count',ledger.length?ledger.length+' practice '+(ledger.length===1?'receipt':'receipts')+' · '+money(ledger.reduce((sum,r)=>sum+r.amount,0))+' in sample payments':'No test bills yet for this branch.');
+    for(const r of ledger.slice().reverse()){
+      const row=document.createElement('div'),desc=document.createElement('span'),button=document.createElement('button');
+      row.className='ledger';
+      desc.textContent=r.serial+'  ·  '+r.id+'  ·  '+money(r.amount)+'  ·  '+r.method;
+      button.className='alt';button.textContent='View receipt';button.onclick=()=>{receipt(r);$('success').scrollIntoView({block:'nearest'})};
+      row.append(desc,button);h.append(row);
+    }
+  }
+  async function sync(b,bill=null){
+    if(busy||!Object.hasOwn(E.branches,b))return;
+    const focus=bill?.id||((branch===b)&&student?.id);
+    branch=b;
+    lock(true);
+    clear();
+    text('title',E.branches[b].name+' reception');
+    if(bridge.demo){$('chooser').hidden=true;$('back').hidden=false}
+    text('msg','Checking the practice ledger…');
+    try{
+      const q={operation:bill?'record':'load',branch:b};
+      if(bill)q.bill=bill;
+      const d=await bridge.call(q);
+      if(d?.success!==true||d.practice!==true||d.branch!==b||!d.revision||!Array.isArray(d.receipts))throw Error();
+      students=E.sample(d.day).filter(s=>s.branch===b);
+      if(d.receipts.some(r=>!r||r.branch!==b||r.training!==true||!students.some(s=>s.id===r.id)))throw Error();
+      ledger=d.receipts;revision=d.revision;
+      const match=bill&&ledger.find(r=>r.request===bill.request&&r.id===bill.id&&r.amount===bill.amount);
+      if(bill&&!match)throw Error();
+      for(const s of students)$('student').add(new Option(s.id+' · '+s.name,s.id));
+      $('student').value=focus||students[0].id;
+      lock(false);choose();history();
+      if(match)receipt(match);
+      text('msg','');$('desk').hidden=false;
+      if(match)$('success').scrollIntoView({block:'nearest'});
+    }catch(e){
+      clear();lock(false);
+      text('msg',bill?'Payment status uncertain. Check the receipt list before trying again.':'Cannot open the practice ledger. Check your test session.');
+      $('retry').hidden=false;
+    }
+  }
+  const retry=document.createElement('button');
+  retry.id='retry';retry.hidden=true;retry.textContent='Reload test ledger';
+  retry.onclick=()=>{retry.hidden=true;sync(branch)};
+  $('msg').after(retry);
+  $('student').onchange=choose;
+  $('amount').oninput=preview;
+  $('pay').onclick=review;
+  $('change').onclick=edit;
+  $('confirm').onclick=()=>pending&&sync(branch,pending);
+  $('refresh').onclick=()=>sync(branch);
+  if(bridge.demo){
+    text('mode','OFFLINE PRACTICE');
+    text('foot','Simulated sessions only. Reloading the file clears both test ledgers. No messages are sent.');
+    $('nli').onclick=()=>sync('BR-NLI');
+    $('kil').onclick=()=>sync('BR-C005');
+    $('back').onclick=()=>{
+      if(busy)return;
+      clear();branch=null;
+      text('title','Test billing');text('msg','');
+      $('chooser').hidden=false;$('back').hidden=true;retry.hidden=true;
+    };
+  }else if(bridge.branch) return sync(bridge.branch);
+  else text('msg','Reception testing is disabled here. Open the isolated test site with a pilot reception session.');
+}
+receptionUI(typeof receptionStage==="function"?receptionStage():{});
+</script>
+</body></html>

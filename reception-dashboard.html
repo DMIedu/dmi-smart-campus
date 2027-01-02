@@ -264,8 +264,10 @@
     <!-- Quick Actions -->
     <div class="card fade-in" style="animation-delay: 100ms; margin-bottom: 1.5rem;">
       <div class="section-title">Quick Actions</div>
-      <div class="quick-actions"><a href="manager-practice.html" class="action-tile"><span class="action-icon">📋</span><span class="action-label">Approvals · Practice</span></a>
-        <a href="billing-pilot.html" class="action-tile"><span class="action-icon">🧾</span><span class="action-label">Billing · Practice</span></a><a href="staff-points.html" class="action-tile"><span class="action-icon">⭐</span><span class="action-label">Staff Points</span></a><a href="admin-courses.html" class="action-tile" id="admin-courses-action" hidden><span class="action-icon">📚</span><span class="action-label">Manage Courses</span></a>
+      <div class="quick-actions">
+        <a href="billing-reception-test.html" class="action-tile" id="reception-stage" style="display:none"><span class="action-icon">🧾</span><span class="action-label">Test billing</span></a>
+        <a href="manager-practice.html" class="action-tile" data-training-admin style="display:none"><span class="action-icon">📋</span><span class="action-label">Approvals · Practice</span></a>
+        <a href="billing-pilot.html" class="action-tile" data-training-admin style="display:none"><span class="action-icon">🧾</span><span class="action-label">Billing · Practice</span></a><a href="staff-points.html" class="action-tile"><span class="action-icon">⭐</span><span class="action-label">Staff Points</span></a><a href="admin-courses.html" class="action-tile" id="admin-courses-action" hidden><span class="action-icon">📚</span><span class="action-label">Manage Courses</span></a>
         <a href="scanner.html" class="action-tile" style="background: linear-gradient(135deg, #1e3a8a, #1e2a5e); color: white; border: none;">
           <span class="action-icon">📷</span>
           <span class="action-label">Scan QR</span>
@@ -342,9 +344,12 @@
   </div>
   
   <script src="js/api.js"></script>
+  <script src="js/reception-test-stage.js"></script>
   <script>
     const user = requireAuth(['admin', 'reception']);
     if (!user) throw 'redirect';
+    if(user.role==='admin')document.querySelectorAll('[data-training-admin]').forEach(a=>a.style.removeProperty('display'));
+    if(typeof receptionStage==='function'&&receptionStage().branch) document.getElementById('reception-stage').style.removeProperty('display');
     document.getElementById('fo-bar').hidden = false;
     document.getElementById('admin-courses-action').hidden = user.role !== 'admin';
     
