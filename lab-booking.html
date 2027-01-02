@@ -416,7 +416,19 @@
       html += '</tr></thead><tbody>';
 
       const groups = labGroups && labGroups.length ? labGroups : [{name:'',start:1,end:pcs.length}];
+      const gcByName = {};
+      (currentSlots.groupLabs || []).forEach(g => { gcByName[g.labName] = g; });
       groups.forEach(group => {
+        // GROUP CLASS ROOM — booked as a class, not PC by PC
+        if (gcByName[group.name]) {
+          html += `<tr class="lab-group-row"><td colspan="${timeSlots.length + 1}">`
+               +  `${escapeHtml(group.name)} &nbsp; <span style="opacity:0.8;font-weight:600">PC ${pad2(group.start)} – PC ${pad2(group.end)} · GROUP CLASS ROOM</span>`
+               +  `<span class="gc-btn" onclick="openWeekTimetable('${escapeAttr(group.name)}')">Weekly timetable</span>`
+               +  `</td></tr>`;
+          html += `<tr><td class="pc-name">Class</td><td colspan="${timeSlots.length}" style="padding:0;background:#f8fafc">`
+               +  groupClassStrip(gcByName[group.name]) + `</td></tr>`;
+          return;
+        }
         // group header row
         if (group.name) {
           html += `<tr class="lab-group-row"><td colspan="${timeSlots.length + 1}">${escapeHtml(group.name)} &nbsp; <span style="opacity:0.8;font-weight:600">PC ${pad2(group.start)} – PC ${pad2(group.end)}</span></td></tr>`;
@@ -944,6 +956,138 @@
 
     init();
   </script>
+<style>
+  .gc-btn { float:right; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35);
+            border-radius:6px; padding:2px 10px; font-size:.625rem; cursor:pointer; letter-spacing:.04em; }
+  .gc-btn:hover { background:rgba(255,255,255,.3); }
+  .gc-strip { display:grid; grid-template-columns:repeat(6,1fr); gap:1px; background:#e2e8f0; }
+  .gc-cell { background:#fff; min-height:62px; padding:6px 8px; cursor:pointer; display:flex;
+             flex-direction:column; justify-content:center; gap:3px; }
+  .gc-cell:hover { background:#eff6ff; }
+  .gc-cell .gc-p { font-size:.5625rem; color:#64748b; letter-spacing:.03em; }
+  .gc-cell .gc-n { font-size:.8125rem; font-weight:700; color:#0f172a; line-height:1.25; }
+  .gc-cell.free .gc-n { color:#94a3b8; font-weight:600; }
+  .gc-cell.weekly { background:#eef2ff; }
+  .gc-cell.override { background:#fef9c3; }
+  .gc-cell.cancelled { background:#fee2e2; }
+  .gc-tag { font-size:.5rem; text-transform:uppercase; letter-spacing:.06em; color:#64748b; }
+  .gc-ov { position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:9000;
+           display:flex; align-items:center; justify-content:center; padding:16px; }
+  .gc-box { background:#fff; border-radius:14px; max-width:920px; width:100%; max-height:88vh;
+            overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  .gc-head { background:linear-gradient(90deg,#1e3a8a,#2563eb); color:#fff; padding:14px 18px;
+             display:flex; justify-content:space-between; align-items:center; }
+  .gc-head h3 { margin:0; font-size:1rem; }
+  .gc-x { cursor:pointer; font-size:1.25rem; line-height:1; opacity:.85; }
+  .gc-tt { width:100%; border-collapse:collapse; font-size:.75rem; }
+  .gc-tt th, .gc-tt td { border:1px solid #e2e8f0; padding:7px 8px; }
+  .gc-tt th { background:#f1f5f9; font-size:.625rem; text-transform:uppercase; letter-spacing:.05em; color:#475569; }
+  .gc-tt td.p { background:#f8fafc; font-weight:700; white-space:nowrap; width:110px; }
+  .gc-tt td.c { cursor:pointer; min-width:92px; }
+  .gc-tt td.c:hover { background:#eff6ff; }
+  .gc-tt td.c.set { background:#eef2ff; font-weight:700; color:#1e3a8a; }
+  .gc-foot { padding:12px 18px; color:#64748b; font-size:.75rem; border-top:1px solid #e2e8f0; }
+</style>
+<script>
+  /* ---------- the strip of 6 periods under the Lab A header ---------- */
+  function groupClassStrip(gl) {
+    return '<div class="gc-strip">' + gl.periods.map(function (p) {
+      var cls = p.source || 'free';
+      var name = p.className
+        ? escapeHtml(p.className)
+        : (p.source === 'cancelled' ? 'No class' : '+ add class');
+      var tag = p.source === 'override' ? '<span class="gc-tag">this date only</span>'
+              : p.source === 'cancelled' ? '<span class="gc-tag">this date only</span>'
+              : p.source === 'weekly' ? '<span class="gc-tag">weekly</span>' : '';
+      return '<div class="gc-cell ' + cls + '" title="' + escapeAttr(gl.labName + ' · ' + p.period) + '"' +
+             ' onclick="onGroupClassClick(\'' + escapeAttr(gl.labName) + '\',\'' + escapeAttr(p.period) + '\')">' +
+             '<span class="gc-p">' + escapeHtml(p.period) + '</span>' +
+             '<span class="gc-n">' + name + '</span>' + tag + '</div>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- click a period: set the class for THIS DATE only ---------- */
+  async function onGroupClassClick(labName, period) {
+    if (!currentSlots) return;
+    var date = currentSlots.date;
+    var branchId = document.getElementById('f-branch').value;
+    var lab = (currentSlots.groupLabs || []).filter(function (g) { return g.labName === labName; })[0];
+    var cur = lab ? (lab.periods.filter(function (p) { return p.period === period; })[0] || {}) : {};
+
+    var msg = labName + '  ·  ' + period + '  ·  ' + date +
+      '\n\nType the class name for this date.' +
+      '\nLeave it empty for "no class".' +
+      (cur.source === 'override' || cur.source === 'cancelled'
+        ? '\nType  -  (a dash) to go back to the weekly timetable.' : '');
+
+    var v = prompt(msg, cur.className || '');
+    if (v === null) return;
+    v = v.trim();
+
+    var r;
+    if (v === '-') {
+      r = await apiCall('lgcClearOverride', { branchId: branchId, labName: labName, date: date, period: period });
+    } else {
+      r = await apiCall('lgcSetOverride', { branchId: branchId, labName: labName, date: date, period: period, className: v });
+    }
+    if (r && r.success) { showToast('Saved', 'success'); loadSlots(); }
+    else { showToast((r && r.error) || 'Could not save', 'error'); }
+  }
+
+  /* ---------- the Mon–Sun weekly timetable editor ---------- */
+  async function openWeekTimetable(labName) {
+    var branchId = document.getElementById('f-branch').value;
+    var r = await apiCall('lgcGetWeek', { branchId: branchId, labName: labName });
+    if (!r || !r.success) { showToast((r && r.error) || 'Could not load timetable', 'error'); return; }
+
+    var html = '<div class="gc-ov" id="gc-ov" onclick="if(event.target.id===\'gc-ov\')closeWeekTimetable()">' +
+      '<div class="gc-box"><div class="gc-head"><h3>' + escapeHtml(labName) +
+      ' — weekly timetable</h3><span class="gc-x" onclick="closeWeekTimetable()">&times;</span></div>' +
+      '<table class="gc-tt"><thead><tr><th></th>' +
+      r.days.map(function (d) { return '<th>' + escapeHtml(d) + '</th>'; }).join('') +
+      '</tr></thead><tbody>';
+
+    r.periods.forEach(function (p) {
+      html += '<tr><td class="p">' + escapeHtml(p) + '</td>';
+      r.days.forEach(function (d) {
+        var v = r.grid[d + '|' + p] || '';
+        html += '<td class="c' + (v ? ' set' : '') + '" onclick="editWeekCell(\'' +
+          escapeAttr(labName) + '\',\'' + escapeAttr(d) + '\',\'' + escapeAttr(p) + '\')">' +
+          (v ? escapeHtml(v) : '') + '</td>';
+      });
+      html += '</tr>';
+    });
+
+    html += '</tbody></table><div class="gc-foot">Click a box to set the class. ' +
+      'Leave it empty to clear it. This repeats every week — to change one single date, ' +
+      'close this and click the period on the grid behind.</div></div></div>';
+
+    var holder = document.createElement('div');
+    holder.id = 'gc-holder';
+    holder.innerHTML = html;
+    document.body.appendChild(holder);
+  }
+
+  function closeWeekTimetable() {
+    var h = document.getElementById('gc-holder');
+    if (h) h.remove();
+    loadSlots();
+  }
+
+  async function editWeekCell(labName, day, period) {
+    var branchId = document.getElementById('f-branch').value;
+    var cell = event && event.currentTarget;
+    var cur = cell ? cell.textContent.trim() : '';
+    var v = prompt(labName + '  ·  ' + day + '  ·  ' + period +
+      '\n\nClass name for every ' + day + '.\nLeave empty to clear it.', cur);
+    if (v === null) return;
+    var r = await apiCall('lgcSetWeekCell', {
+      branchId: branchId, labName: labName, day: day, period: period, className: v.trim()
+    });
+    if (r && r.success) { closeWeekTimetable(); openWeekTimetable(labName); }
+    else { showToast((r && r.error) || 'Could not save', 'error'); }
+  }
+</script>
 </body>
 </html>
 
