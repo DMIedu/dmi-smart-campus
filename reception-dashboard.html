@@ -9,6 +9,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <style>
+    #dmi-practice{margin-top:1.25rem;padding-top:1rem;border-top:1px solid #d9e3ec}
+    #dmi-practice h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:1rem;margin-bottom:6px}
+    #dmi-practice small{font-size:.69rem;color:#794700;background:#ffefc4;border-radius:5px;padding:4px 9px;letter-spacing:.05em}
+    #dmi-practice p{font-size:.83rem;color:#4c5e71;line-height:1.55;margin-bottom:.8rem}
+    #dmi-practice button{background:#f5fafb;font:inherit;color:#113e55;padding:1rem .65rem}
+    #dmi-practice button:hover{background:#e2f3f0}
+    #dmi-practice .action-label{font-size:.8rem}
+    #dmi-practice-dialog{width:min(1190px,97vw);height:95vh;height:95dvh;max-width:97vw;max-height:95vh;margin:auto;padding:0;border:none;border-radius:14px;background:#f2f6f9;color:#102d48;overflow:hidden}
+    #dmi-practice-dialog[open]{display:flex;flex-direction:column}
+    #dmi-practice-dialog::backdrop{background:rgba(10,31,47,.67)}
+    #dmi-practice-dialog .practice-head{display:flex;justify-content:space-between;align-items:center;gap:.8rem;font-size:.86rem;background:white;padding:9px 14px}
+    #dmi-practice-dialog button{font:inherit;font-weight:600;border:1px solid #b7cbd6;border-radius:7px;padding:.55rem .8rem;background:#eaf2f6;color:#103650;cursor:pointer}
+    #dmi-practice-dialog iframe{width:100%;flex:1;min-height:0;border:0}
+    #dmi-practice-progress{padding:1rem}
+
     .container {
       max-width: 1280px;
       margin: 0 auto;
@@ -302,6 +317,17 @@
           <span class="action-label">Reports</span>
         </a>
       </div>
+      <section id="dmi-practice" aria-label="Billing practice" hidden>
+        <h3>Billing practice <small>TRAINING ONLY</small></h3>
+        <p>Use sample records only. No money is collected or messages sent. Reloading clears the test bills.</p>
+        <div class="quick-actions">
+          <button type="button" class="action-tile" data-practice-view="bill"><span class="action-icon" aria-hidden="true">🧾</span><span class="action-label">New Bill</span></button>
+          <button type="button" class="action-tile" data-practice-view="status"><span class="action-icon" aria-hidden="true">🎓</span><span class="action-label">Student Fee Status</span></button>
+          <button type="button" class="action-tile" data-practice-view="outstanding"><span class="action-icon" aria-hidden="true">📋</span><span class="action-label">Outstanding List</span></button>
+          <button type="button" class="action-tile" data-practice-view="reprint"><span class="action-icon" aria-hidden="true">🖨️</span><span class="action-label">Receipt Reprint</span></button>
+          <button type="button" class="action-tile" data-practice-view="messages"><span class="action-icon" aria-hidden="true">💬</span><span class="action-label">Email &amp; WhatsApp Preview</span></button>
+        </div>
+      </section>
     </div>
     
     <!-- Recent Scans -->
@@ -341,9 +367,85 @@
   </div>
   
   <script src="js/api.js"></script>
+  <dialog id="dmi-practice-dialog" aria-labelledby="dmi-practice-title">
+    <div class="practice-head"><strong id="dmi-practice-title">Billing practice</strong><button type="button" id="dmi-practice-close">Back to reception</button></div>
+    <p role="status" id="dmi-practice-progress">Opening sample records…</p>
+  </dialog>
+  <script>
+// The dashboard alone has the signed-in session. The sandbox receives only an allowed branch and view.
+function bindBillingPractice(user) {
+  const places={'BR-NLI':'Nelliady','BR-C005':'Kilinochchi'};
+  if(user?.role!=='reception'||!user.userId||!Object.prototype.hasOwnProperty.call(places,user.branchId))return null;
+  const branch=user.branchId, name=places[branch], identity=user.userId;
+  const panel=document.getElementById('dmi-practice');
+  const dialog=document.getElementById('dmi-practice-dialog');
+  const progress=document.getElementById('dmi-practice-progress');
+  let frame=null,ready=false,view='bill',timer,expires,closed=false;
+  const trigger=document.getElementById('dmi-practice-close');
+  const matches=label=>[name,'DMI '+name].some(s=>s.toLowerCase()===String(label||'').trim().toLowerCase());
+  function current(){
+    try {
+      const u=getUser();
+      return !closed&&u?.role==='reception'&&u.userId===identity&&u.branchId===branch;
+    }catch(_){return false}
+  }
+  function discard(){
+    clearTimeout(timer);clearTimeout(expires);
+    panel.hidden=true;
+    if(dialog.open)dialog.close();
+    if(frame)frame.remove();
+    frame=null;ready=false;
+  }
+  function send(){
+    if(!current()||panel.hidden){discard();return}
+    // The sandbox has an opaque origin. No session, contact or student data belongs in this message.
+    if(frame&&ready)frame.contentWindow.postMessage({type:'dmi-practice-view',branch,view},'*');
+  }
+  function openPractice(next){
+    if(!current()||panel.hidden){discard();return}
+    view=next;dialog.showModal();
+    if(ready){send();return}
+    if(frame)return;
+    progress.hidden=false;progress.textContent='Opening sample records…';
+    frame=document.createElement('iframe');
+    frame.title='DMI billing practice';
+    frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');
+    frame.referrerPolicy='no-referrer';
+    frame.src='reception-practice-v1.html';
+    timer=setTimeout(()=>{
+      if(!ready&&frame){
+        frame.remove();frame=null;
+        progress.textContent='Practice did not load. Return to reception and try again. No payment was recorded.';
+      }
+    },12000);
+    dialog.append(frame);
+  }
+  window.addEventListener('message',event=>{
+    if(!frame||event.source!==frame.contentWindow||event.origin!=='null'||event.data!=='dmi-practice-ready')return;
+    clearTimeout(timer);progress.hidden=true;ready=true;send();
+  });
+  window.addEventListener('storage',event=>{
+    if(!event.key||event.key==='dmi_user'||event.key==='dmi_token'){closed=true;discard()}
+  });
+  window.addEventListener('pagehide',discard);
+  trigger.onclick=()=>dialog.close();
+  for(const btn of panel.querySelectorAll('[data-practice-view]'))btn.onclick=()=>openPractice(btn.dataset.practiceView);
+  document.getElementById('dmi-practice-title').textContent=name+' · Billing practice';
+  return function update(result){
+    if(!current()||result?.success!==true||!matches(result.branchName)||
+       (result.branchId!=null&&result.branchId!==branch)||
+       (result.role!=null&&result.role!=='reception')){discard();return}
+    panel.hidden=false;
+    clearTimeout(expires);
+    expires=setTimeout(discard,110000);
+  };
+}
+  </script>
   <script>
     const user = requireAuth(['admin', 'reception']);
     if (!user) throw 'redirect';
+    let dmiPracticeUpdate;
+    try { dmiPracticeUpdate = window.bindBillingPractice?.(user); } catch (_) { /* Keep the existing dashboard independent. */ }
     document.getElementById('fo-bar').hidden = false;
     document.getElementById('admin-courses-action').hidden = user.role !== 'admin';
     
@@ -367,6 +469,7 @@
     // Load dashboard data
     async function loadDashboard() {
       const result = await apiCall('dashboardReception');
+      try { dmiPracticeUpdate?.(result); } catch (_) { /* Practice cannot block reception. */ }
       
       if (!result || !result.success) {
         showToast(result?.error || 'Failed to load dashboard', 'error');
