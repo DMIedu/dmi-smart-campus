@@ -254,6 +254,7 @@
       font-size: 0.8125rem; font-weight: 600; color: var(--text);
     }
     .logout-btn:hover { background: var(--bg); }
+  [hidden]{display:none!important}
   </style>
 </head>
 <body>
@@ -375,9 +376,14 @@
     </div>
   </div>
   
-  <script src="js/api.js"></script>
+  <script src="js/api.js?office=40"></script>
   <script>
     const user = requireAuth(['admin', 'reception']);
+    const showFees=!campusStandardAdmin(user);
+    if(!showFees){
+      for(const id of ['stat-paid','stat-pending','stat-overdue','f-fee'])
+        document.getElementById(id).parentElement.hidden=true;
+    }
     if (!user) throw 'redirect';
     
     document.getElementById('header-name').textContent = user.name || 'User';
@@ -479,7 +485,7 @@
       filteredStudents = allStudents.filter(s => {
         if (branch && String(s.BranchID) !== branch) return false;
         if (course && courseKey(s.Course) !== courseKey(course)) return false;
-        if (fee && (s.FeeStatus || 'Pending') !== fee) return false;
+        if (showFees && fee && (s.FeeStatus || 'Pending') !== fee) return false;
         if (search) {
           const haystack = [
             s.StudentName, s.RegistrationNumber, s.PhoneNumber, s.Email, s.Course
@@ -558,7 +564,7 @@
         <th class="${sortClass('Course')}" onclick="sortBy('Course')">Course <span class="sort-arrow">${arrow('Course')}</span></th>
         <th class="${sortClass('_branchName')}" onclick="sortBy('_branchName')">Branch <span class="sort-arrow">${arrow('_branchName')}</span></th>
         <th>Phone</th>
-        <th class="${sortClass('FeeStatus')}" onclick="sortBy('FeeStatus')">Fee <span class="sort-arrow">${arrow('FeeStatus')}</span></th>
+        <th ${showFees?"":"hidden"} class="${sortClass('FeeStatus')}" onclick="sortBy('FeeStatus')">Fee <span class="sort-arrow">${arrow('FeeStatus')}</span></th>
         <th>Actions</th>
       </tr></thead><tbody>`;
       
@@ -581,7 +587,7 @@
           <td>${escape(s.Course || '—')}</td>
           <td><span class="branch-pill">${escape(s._branchName || s.BranchID || '—')}</span></td>
           <td style="font-family:var(--font-mono);font-size:0.75rem;">${escape(s.PhoneNumber || '—')}</td>
-          <td><span class="fee-pill ${feeClass}">${escape(fee)}</span></td>
+          <td ${showFees?"":"hidden"}><span class="fee-pill ${feeClass}">${escape(fee)}</span></td>
           <td onclick="event.stopPropagation()">
             <div class="action-btns">
               <button class="icon-btn" title="View / Edit" onclick="openDrawer('${escape(s.StudentID)}')">✎</button>
@@ -673,7 +679,7 @@
               ${branches.map(b => `<option value="${escape(b.BranchID)}" ${String(b.BranchID) === String(s.BranchID) ? 'selected' : ''}>${escape(b.BranchName)}</option>`).join('')}
             </select>
           </div>
-          <div class="drawer-field">
+          <div class="drawer-field" ${showFees?"":"hidden"}>
             <label class="label">Fee Status</label>
             <select class="select" id="ed-fee">
               <option value="Paid" ${s.FeeStatus === 'Paid' ? 'selected' : ''}>Paid</option>
@@ -754,7 +760,7 @@
         Address: document.getElementById('ed-address').value.trim(),
         Course: document.getElementById('ed-course').value.trim(),
         BranchID: document.getElementById('ed-branch').value,
-        FeeStatus: document.getElementById('ed-fee').value
+        ...(showFees?{FeeStatus: document.getElementById('ed-fee').value}:{})
       };
       
       const result = await apiCall('updateStudent', updates);
@@ -785,13 +791,13 @@
         return;
       }
       
-      const headers = ['Reg #', 'Name', 'Course', 'Branch', 'Phone', 'Email', 'Fee Status', 'Status', 'Admission Date', 'QR Code'];
+      const headers = ['Reg #', 'Name', 'Course', 'Branch', 'Phone', 'Email', ...(showFees?['Fee Status']:[]), 'Status', 'Admission Date', 'QR Code'];
       let csv = headers.join(',') + '\n';
       
       filteredStudents.forEach(s => {
         const row = [
           s.RegistrationNumber, s.StudentName, s.Course, s._branchName,
-          s.PhoneNumber, s.Email, s.FeeStatus || 'Pending', s.Status || 'Active',
+          s.PhoneNumber, s.Email, ...(showFees?[s.FeeStatus || 'Pending']:[]), s.Status || 'Active',
           formatDate(s.AdmissionDate), s.QRCodeID
         ].map(v => '"' + String(v || '').replace(/"/g, '""') + '"');
         csv += row.join(',') + '\n';

@@ -311,10 +311,11 @@
     </div>
   </div>
 
-  <script src="js/api.js"></script>
+  <script src="js/api.js?office=40"></script>
   <script src="first-fee-entry.js"></script>
   <script>
     const user = requireAuth(['admin','reception','student']);
+    const showFees=!campusStandardAdmin(user);
     if (!user) throw 'redirect';
     document.getElementById('header-name').textContent = user.name || 'User';
 
@@ -604,7 +605,7 @@
         <div class="sc-head">
           <div class="sc-avatar">${escapeHtml((s.StudentName||'?').charAt(0).toUpperCase())}</div>
           <div class="sc-name-block"><div class="sc-student-name">${escapeHtml(s.StudentName)}</div><div class="sc-student-reg">${escapeHtml(s.RegistrationNumber)}</div></div>
-          <div class="balance-box"><span class="fee-badge ${feeClass}">${escapeHtml(fee)}</span>
+          <div class="balance-box" ${showFees?"":"hidden"}><span class="fee-badge ${feeClass}">${escapeHtml(fee)}</span>
           ${(s.Balance && s.Balance > 0) ? `<div class="balance-amount" style="color:#dc2626">Rs ${Number(s.Balance).toLocaleString()}</div>` : ''}</div>
         </div>
         <div class="sc-row"><span class="sc-label">Phone</span><span class="sc-value" style="font-family:var(--font-mono);font-size:0.8125rem">${escapeHtml(s.PhoneNumber||'—')}</span></div>`;
@@ -636,7 +637,7 @@
 
       let alerts = '';
       if (mismatch) alerts += '<div class="alert-strip alert-error">🚫 Branch mismatch — student registered at ' + escapeHtml(s.BranchID) + '. Cannot book here.</div>';
-      if (fee === 'Overdue') alerts += '<div class="alert-strip alert-warn">⚠ Outstanding balance — booking allowed, notify accounts.</div>';
+      if (showFees && fee === 'Overdue') alerts += '<div class="alert-strip alert-warn">⚠ Outstanding balance — booking allowed, notify accounts.</div>';
       document.getElementById('confirm-alerts').innerHTML = alerts;
       document.getElementById('confirm-btn').disabled = mismatch;
       openModal('confirm-modal');
@@ -737,6 +738,7 @@
     
     // ===== FEE STATUS IN CONFIRM MODAL =====
     async function fetchAndShowFeeStatusInModal(student, targetId='confirm-alerts') {
+      if(!showFees)return;
       const alertsBox = document.getElementById(targetId);
       if (!alertsBox) return;
       alertsBox.innerHTML = '<div style="padding:8px;color:#94a3b8;font-size:0.75rem;">Checking fee status...</div>';
@@ -772,6 +774,7 @@
     }
     
     function openFirstFeeEntryFromLab() {
+      if(!showFees)return;
       const ctx = window._ffeContext;
       if (!ctx || !window.showFirstFeeEntryModal) { showToast('First Fee Entry unavailable', 'error'); return; }
       window.showFirstFeeEntryModal(ctx, function(result) {

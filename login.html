@@ -153,10 +153,7 @@
         <button data-role="student">🎓 Student</button>
       </div>
       
-      <div class="hint" id="hint">
-        <strong>Default admin:</strong> <code>admin</code> / <code>admin123</code><br>
-        <strong>Reception:</strong> <code>reception_jfn</code> / <code>dmi2026</code>
-      </div>
+      <div class="hint" id="hint"></div>
       
       <div class="error-msg" id="error-msg"></div>
       
@@ -182,7 +179,7 @@
     </div>
   </div>
   
-  <script src="js/api.js"></script>
+  <script src="js/api.js?office=40"></script>
   <script>
     let currentRole = new URLSearchParams(window.location.search).get('role') || 'reception';
     
@@ -193,9 +190,9 @@
     };
     
     const roleHints = {
-      reception: '<strong>Default admin:</strong> <code>admin</code> / <code>admin123</code><br><strong>Reception:</strong> <code>reception_jfn</code> / <code>dmi2026</code>',
-      teacher: 'Use your assigned teacher username and password.',
-      student: 'Username = your registration number. Default password = last 6 digits of phone number.'
+      reception: 'Sign in with your own reception or administrator account.',
+      teacher: 'Use your assigned teacher account.',
+      student: 'Use your student sign-in details.'
     };
     
     function setRole(role) {

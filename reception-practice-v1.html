@@ -131,7 +131,7 @@ footer{margin:20px 0 26px;color:var(--muted);font-size:12px}
 /* DMI Fees V14. Pure ledger and receipt logic, shared with the test server. */
 function deskEngine() {
   'use strict';
-  const branches = {'BR-NLI':{name:'Nelliady',prefix:'NLI'},'BR-C005':{name:'Kilinochchi',prefix:'KIL'}};
+  const branches = {"BR-NLI":{"name":"Nelliady","prefix":"NLI"},"BR-C005":{"name":"Kilinochchi","prefix":"KIL"},"BR-JFN":{"name":"Jaffna Main","prefix":"JFN"},"BR-C004":{"name":"Chunnakam","prefix":"CHU"},"BR-CHV":{"name":"Chavakachcheri","prefix":"CHV"},"BR-C006":{"name":"Sandilipay","prefix":"SND"}};
   const money=n=>'Rs. '+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
   const requireValue=(v,msg)=>{if(!v)throw Error(msg)};
   const safe=n=>Number.isSafeInteger(n)&&n>=0&&n<=99999999;
@@ -149,7 +149,7 @@ function deskEngine() {
     return Object.keys(branches).flatMap((branch,i)=>{
       const p=branches[branch].prefix;
       return [0,1,2].map((j)=>{
-        const it=i===0?j!==1:j===1;
+        const it=branch!=='BR-C005'?j!==1:j===1;
         const opening=j===2?0:it?6000:5000;
         const amounts=it?[10000,8500,8500,8000]:[8000,8500,8500];
         const id=p+'-TEST-0'+(j+1);
@@ -480,7 +480,7 @@ function receptionUI(bridge) {
   window.addEventListener('message',event=>{
     const m=event.data;
     if(event.source!==window.parent||event.origin!==host||
-       !['BR-NLI','BR-C005'].includes(m?.branch)||(branch&&branch!==m.branch))return;
+       !["BR-NLI","BR-C005","BR-JFN","BR-C004","BR-CHV","BR-C006"].includes(m?.branch)||(branch&&branch!==m.branch))return;
     if(m.type==='dmi-sample-result'&&waiting&&m.id===waiting.id){
       const current=waiting;waiting=null;clearTimeout(current.timeout);current.resolve(m.result);
       return;

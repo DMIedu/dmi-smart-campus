@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>DMI Smart Campus · Super Admin</title>
+<style>
+body{font:16px/1.6 system-ui;color:#102e4a;background:#f2f6f9;display:grid;min-height:90vh;place-items:center}
+main{max-width:400px;background:white;border-top:5px solid #037166;padding:32px;border-radius:14px;box-shadow:0 6px 30px #1d335410}
+strong{color:#00675e;letter-spacing:1px;font-size:13px}h1{margin:6px 0 15px}p{color:#43576b}
+</style>
+<script>
+const openPrivateDashboard=(()=>{
+  let grant=location.hash.slice(1);
+  history.replaceState(null,'',location.pathname);
+  return async function(){
+    try{
+      if(!/^[a-f0-9-]{72}$/.test(grant))throw Error();
+      const pending=apiCall('campusOwnerEntry',{grant});
+      grant='';
+      const d=await pending;
+      if(!d?.success||d.user?.owner!==true||d.user.userId!=='DMI-DIRECTOR'||!d.token?.startsWith('director.'))throw Error();
+      setSession(d.token,d.user);
+      if(!getUser()?.owner)throw Error();
+      location.replace('reception-dashboard.html?office=40');
+    }catch(e){
+      document.getElementById('status').textContent='Open your private Google sign-in link again. Each sign-in works once and expires after two minutes.';
+    }
+  }
+})();
+</script></head>
+<body><main><strong>DMI SMART CAMPUS</strong><h1>Super Admin</h1><p id="status" role="status">Checking your private Google sign-in…</p></main>
+<script src="js/api.js?office=40"></script><script>openPrivateDashboard()</script></body></html>
