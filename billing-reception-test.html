@@ -1,36 +1,150 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>DMI | Reception practice</title>
-<style>
-*{box-sizing:border-box} [hidden]{display:none!important}body{margin:0;background:#eff4f6;color:#142f46;font:15px/1.48 "Segoe UI",system-ui,sans-serif}header{background:#112e46;color:white;border-bottom:4px solid #21b3a1}header div,main{width:min(1010px,93%);margin:auto}header div,.row,footer,.ledger{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}header div{padding:17px 0}header strong{font-size:21px;letter-spacing:.2px}header b{background:#ffe7aa;color:#6d4300;border-radius:6px;padding:5px 10px;font-size:12px;letter-spacing:1.2px}main{padding:25px 0 32px}h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,33px);line-height:1.25;letter-spacing:-.8px}h2{font-size:19px;letter-spacing:-.3px}p,small,label,footer{color:#465f72}small,label{font-size:13px;font-weight:600}.eyebrow{color:#06675f;font-weight:700;font-size:12px;letter-spacing:1.2px;margin-bottom:7px}#chooser{margin:24px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}.card{background:white;border:1px solid #d6e2e7;border-radius:15px;padding:23px;box-shadow:0 3px 8px #12395506;min-width:0}button,select,input{font:inherit;border-radius:8px;min-height:44px}button{background:#00665f;color:white;border:0;font-weight:600;padding:10px 18px;cursor:pointer}button:hover{background:#004940}button:disabled{opacity:.55;cursor:default}button.alt{background:#eaf2f5;color:#173b57}button.alt:hover{background:#d9e8ee}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #df9b18;outline-offset:3px}select,input{padding:9px;border:1px solid #aabcc9;color:#142f46;background:white;width:100%}label{display:block;margin:16px 0 5px}#course{font-weight:600;margin:10px 0 13px}dl{margin:12px 0}dl div{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:7px 0}dd{font-weight:600;font-variant-numeric:tabular-nums;margin:0}.balance{border-top:1px solid #dce5eb;margin-top:4px;padding-top:11px;color:#00665f;font-weight:600}.balance dd{font-size:20px}#warning{background:#fff5e2;color:#86430e;padding:10px 13px;border-radius:8px;font-size:14px}#pay,#confirm{width:100%;margin-top:16px}#preview,#advice,#msg{margin-top:13px}#msg{color:#993709;font-weight:600}#preview{font-weight:600}#advice,footer{font-size:13px}#success{background:#ddf5ed;border:1px solid #a9dccc;margin-bottom:18px}#success h2{color:#00564e}pre{font-size:14px;line-height:1.55;font-family:inherit;white-space:pre-wrap;border-left:3px solid #0c8278;padding-left:12px}summary{cursor:pointer;font-size:14px;margin-top:14px;font-weight:600;color:#065e59}.ledger{border-top:1px solid #dbe5ea;padding:12px 0;margin-top:12px;font-variant-numeric:tabular-nums}.ledger button{min-height:38px;padding:6px 13px}#count{margin:7px 0 0}footer{margin-top:16px}.choice{display:flex;flex-direction:column;gap:10px}.choice b{font-size:22px}.choice button{margin-top:8px}#back{margin-left:auto}#review{background:#edf6f6;border-radius:9px;padding:15px;margin-top:14px}#change{width:100%;margin-top:8px}
-@media(max-width:700px){.grid{grid-template-columns:1fr;gap:13px}.card{padding:18px}main{padding-top:19px}.row{gap:10px}#back{margin:0}header strong{font-size:17px}header b{font-size:11px}}
-</style></head><body>
-<header><div><strong>DMI <span style="font-weight:400">Computer Education</span></strong><b>TRAINING ONLY</b></div></header>
-<main>
-<div class="row"><div><p class="eyebrow" id="mode">RECEPTION</p><h1 id="title">Test billing</h1></div><button id="back" hidden class="alt">Switch test branch</button></div>
+<title>DMI Smart Campus · Billing practice</title>
+<style>*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#132e47;--teal:#00675e;--muted:#52687b;--line:#dbe5eb;--pale:#e4f5f1;--gold:#834513}
+body{margin:0;background:#f2f6f9;color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,dl,pre{margin:0}
+h1{letter-spacing:-1px;font-size:clamp(26px,3vw,34px);line-height:1.23}
+h2{font-size:20px;letter-spacing:-.45px}h3{font-size:17px}
+p,small{color:var(--muted)}
+small,label,.subtext{font-size:13px}
+.wrap{width:min(1130px,94%);margin:auto}
+header{background:#102d48;color:white;border-bottom:3px solid #20b8a8}
+.bar,.tools,.brand,.ledger{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header .bar{padding:14px 0}
+.brand{font-size:19px;font-weight:600;letter-spacing:-.4px}.brand b{background:white;color:#153a59;border-radius:7px;padding:5px 9px;letter-spacing:-1px;font-size:18px}
+.flag,.tag{font-size:11px;font-weight:750;letter-spacing:1.2px;background:#ffebb9;color:#754205;border-radius:6px;padding:6px 11px}
+.title{padding:23px 0 18px}
+.sub{font-size:12px;letter-spacing:1.35px;font-weight:700;color:var(--teal);margin-bottom:4px}
+button,input,select{font:inherit;min-height:44px;border-radius:9px}
+button{background:var(--teal);color:white;font-weight:650;cursor:pointer;border:1px solid transparent;padding:10px 17px;line-height:1.32}
+button:hover{background:#00554d}
+button.light{background:#e8eff4;color:#163c57}button.light:hover{background:#d4e5ed}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #d89517;outline-offset:3px}
+input,select{width:100%;padding:10px 12px;border:1px solid #b2c3cf;background:white;color:var(--ink)}
+label{display:block;font-weight:600;margin:15px 0 5px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+nav button{display:flex;gap:10px;align-items:center;justify-content:center;text-align:left;background:white;border-color:var(--line);color:#213d56;min-height:69px;padding:10px 9px}
+nav button:hover{background:#eefbf9;border-color:#75aba8}
+nav svg{flex-shrink:0;color:var(--teal)}
+nav button[aria-pressed="true"]{background:#153957;color:white;box-shadow:inset 0 -4px #21b8aa}
+nav button[aria-pressed="true"] svg{color:#82e1d5}
+nav small{font-weight:400;color:inherit;display:block;font-size:12px}
+.pair,.filters{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card,#stats{border:1px solid var(--line);border-radius:16px;background:white;padding:22px 24px;min-width:0;box-shadow:0 2px 5px #18395004}
+#chooser{margin:10px auto 26px;max-width:860px}.intro{margin-bottom:20px}
+.choice .tag{float:right;background:var(--pale);color:var(--teal)}.choice h3{font-size:24px;margin-bottom:16px}
+.choice .sub{margin-top:5px}.choice dl{border-top:1px solid var(--line);padding-top:7px;margin:20px 0}
+.choice button,#pay,#confirm,#change{width:100%}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0;padding:16px 10px}
+#stats>div{padding:0 17px;border-left:1px solid var(--line)}#stats>div:first-child{border-left:none}
+#stats strong{display:block;font-size:clamp(17px,2vw,22px);letter-spacing:-.6px}
+#late,#holds{color:var(--gold)}
+i{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--pale);color:var(--teal);font-style:normal;border-radius:50%;font-size:14px;margin-right:5px;vertical-align:2px}
+#course{font-weight:600;margin:8px 0}
+dl div{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:5px 0}
+dd{margin:0;font-weight:650}
+.balance{border-top:1px solid var(--line);margin-top:6px;padding:10px 0;font-weight:600;color:var(--teal)}
+.balance dd{font-size:20px}
+#warning,#preview,#review,.note{padding:11px 14px;border-radius:9px;background:#eff6f7;font-size:14px;color:#23475e}
+#warning.alert{background:#fff2dc;color:var(--gold)}
+#warning.hold{background:#ffefeb;color:#8f3628}
+#preview{margin:18px 0 12px;background:var(--pale);color:var(--teal);font-weight:650;font-size:16px}
+#confirm,#change,.subtext,details,#firstbill,.note{margin-top:13px}
+#records,#success{margin-top:16px}
+#success{border-left:5px solid var(--teal);scroll-margin:15px}
+#serial{margin-bottom:4px}
+summary{font-weight:650;color:var(--teal);cursor:pointer}
+#draft article{background:#eef4f8;padding:16px;min-width:0;border-radius:11px;margin-top:12px}
+#draft article+article{background:#e8f7ef}
+#draft p,#draft pre,#draft small{margin-top:9px}
+pre{font:inherit;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ledger{margin-top:10px;border-top:1px solid var(--line);padding:13px 0 0;font-size:14px}
+#count{margin-top:6px}
+#msg:not(:empty){font-weight:600;padding:10px 0;color:#983c24}
+.filters{grid-template-columns:2fr 1fr;margin-bottom:14px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;font-size:14px;text-align:left;width:100%}
+th{background:#f2f6f9;color:#385166;font-weight:650;font-size:12px;padding:10px}
+td{border-bottom:1px solid var(--line);padding:13px 10px}
+td,th{white-space:nowrap}td small,td b{display:block}
+td small{font-size:12px}td b{color:#183b57}
+td button,.ledger button{font-size:13px;min-height:38px;padding:7px 13px}
+td.manager{color:#963728;font-weight:600}td.overdue{color:#8f5315;font-weight:600}
+#emptylist{padding:26px 0;text-align:center}
+#parts td{padding:8px}
+footer{margin:20px 0 26px;color:var(--muted);font-size:12px}
+@media(max-width:900px){nav button{flex-direction:column;text-align:center;font-size:13px;gap:5px}#stats>div{padding:0 10px}.card{padding:18px}.pair{gap:12px}}
+@media(max-width:680px){.wrap{width:93%}.title{padding:16px 0}header .bar{padding:10px 0}.brand{font-size:16px;gap:8px}.flag{font-size:10px;padding:5px 7px}
+.pair,.filters{grid-template-columns:1fr}.filters{gap:0}nav{grid-template-columns:1fr 1fr;gap:6px}nav button{flex-direction:row;justify-content:flex-start;min-height:54px;text-align:left;font-size:13px;gap:9px}nav button:last-child{grid-column:span 2}nav small{display:inline;margin-left:8px}#stats{grid-template-columns:1fr 1fr;row-gap:11px;margin:12px 0}#stats>div:nth-child(3){border:0}
+#stats small{font-size:12px}.card{padding:16px}h2{font-size:18px}.tools{gap:6px}.tools button{font-size:14px;padding:8px 10px}
+.scroll table,.scroll tbody,.scroll tr,.scroll td{display:block;white-space:normal}.scroll thead{display:none}
+.scroll tr{border-top:1px solid var(--line);padding:12px 0}.scroll td{display:flex;text-align:right;justify-content:space-between;gap:12px;border:0;padding:3px 0}.scroll td:first-child{display:block;text-align:left;margin-bottom:6px}.scroll td:before{content:attr(data-label);color:var(--muted);font-weight:400}.scroll td:last-child button{width:100%}.scroll td:last-child:before{display:none}
+}
+#paper{display:none}
+@media print{@page{size:A5;margin:14mm}body{background:white;font:12pt/1.5 sans-serif}header,main{display:none}#paper:not([hidden]){display:block}#paper h2{margin:12px 0}#paper p{font-size:10pt;color:black;font-weight:bold;border-block:1px solid;padding:8px 0}#paper pre{font:11pt/1.65 sans-serif;margin-top:14px;white-space:pre-wrap}}</style></head>
+<body>
+<header><div class="wrap bar"><div class="brand"><b>DMI</b> Smart Campus</div><span class="flag">TRAINING ONLY</span></div></header>
+<main class="wrap">
+<div class="bar title"><div><div id="mode" class="sub">RECEPTION</div><h1 id="title">Billing practice</h1></div><button id="back" class="light" hidden>Switch test branch</button></div>
 <p id="msg" role="alert"></p>
 
 <section id="desk" hidden>
-<div class="grid">
-<div class="card"><h2>1. Check the fees</h2>
+<nav aria-label="Billing quick actions">
+<button id="go-bill" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2z M9 8h6M9 12h3M16 11v6m-3-3h6"/></svg><span>New Bill</span></button>
+<button id="go-status" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M4 18v-2a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v2 M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M15 10l2 2 4-5"/></svg><span>Student Fee Status</span></button>
+<button id="go-outstanding" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M4 6h7M4 11h5M4 16h4 M21 14a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M16 11v3l2 1"/></svg><span>Outstanding List</span></button>
+<button id="go-reprint" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M6 9V3h12v6 M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg><span>Receipt Reprint</span></button>
+<button id="go-messages" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M3 4h18v13H9l-5 4v-4H3z M4 5l8 7 8-7"/></svg><span>Email &amp; WhatsApp<small>Preview only</small></span></button>
+</nav>
+<section id="stats" aria-label="Branch summary">
+<div><small>Test payments</small><strong id="payments"></strong></div><div><small>Outstanding balance</small><strong id="due"></strong></div><div><small>Overdue amount</small><strong id="late"></strong></div><div><small>Manager review</small><strong id="holds"></strong></div>
+</section>
+<section id="book" hidden class="card">
+<div class="bar"><h2 id="booktitle"></h2><small id="found" aria-live="polite"></small></div>
+<div class="filters"><div><label for="find">Scan a sample ID or search</label><input id="find" type="search" autocomplete="off" placeholder="Student ID, name or course"></div>
+<div><label for="filter">Show</label><select id="filter"><option value="all">All students</option><option value="open">With a balance</option><option value="overdue">Overdue only</option><option value="manager">Over 34 days</option><option value="paid">Paid in full</option></select></div></div>
+<div class="scroll"><table><thead><tr><th>Student &amp; course</th><th>Total fees</th><th>Paid</th><th>Balance</th><th>Overdue</th><th>Oldest unpaid</th><th>Fee status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="emptylist" hidden>No matching sample students in this branch.</p><p id="booknote" class="note"></p>
+<p class="subtext">Attendance guidance only. An overdue instalment of 1–34 days gives a warning. From day 35, attendance needs manager approval. Payments can still be recorded for practice.</p>
+</section>
+<section id="bill" class="pair">
+<div class="card">
+<h2><i>1</i> Check the fees</h2>
 <label for="student">Sample student</label><select id="student"></select><p id="course"></p>
 <dl><div><dt>Course fee</dt><dd id="fee"></dd></div><div><dt>Registration</dt><dd id="reg"></dd></div><div><dt>Total fees</dt><dd id="total"></dd></div><div><dt>Already paid</dt><dd id="paid"></dd></div><div class="balance"><dt>Balance</dt><dd id="balance"></dd></div></dl>
-<p id="warning"></p></div>
-<div class="card"><h2>2. Make a test bill</h2>
+<p id="warning"></p>
+<details id="schedule"><summary>Instalment details</summary><table><thead><tr><th>Due date</th><th>Amount</th><th>Unpaid</th></tr></thead><tbody id="parts"></tbody></table></details>
+</div>
+<div class="card">
+<h2><i>2</i> Make a test bill</h2>
 <label for="amount">Practice payment in rupees</label><input inputmode="numeric" id="amount" maxlength="8" autocomplete="off">
 <label for="method">Payment method</label><select id="method"><option>Cash</option><option>Card</option><option>Bank transfer</option></select>
 <p id="preview" aria-live="polite"></p><button id="pay">Review test bill</button>
-<div id="review" hidden><p id="check"></p><button id="confirm">Confirm test bill</button><button class="alt" id="change">Edit amount</button></div>
-<p id="advice">Use sample amounts only. No money is collected.</p></div>
+<div id="review" hidden><p id="check"></p><button id="confirm">Confirm test bill</button><button class="light" id="change">Edit amount</button></div>
+<p class="subtext">Use sample amounts only. No money is collected.</p>
 </div>
-<section id="success" class="card" hidden aria-live="polite"><div class="row"><div><h2 id="serial"></h2><p id="summary"></p></div><button id="save">Download sample PDF</button></div>
-<details id="draft"><summary>Email &amp; WhatsApp preview</summary><pre id="text"></pre><small>Preview only. Sending is disabled.</small></details></section>
-<section class="card"><div class="row"><h2>Branch receipts</h2><button class="alt" id="refresh">Refresh list</button></div><p id="count"></p><div id="history"></div></section>
 </section>
-<footer><span id="foot">Sample records only. Email and WhatsApp sending are off.</span><span>Smart Campus · DMI Fees</span></footer>
+<section id="success" hidden class="card" aria-live="polite">
+<div class="bar"><div><div class="sub" id="actionlabel"></div><h2 id="serial"></h2><p id="summary"></p></div>
+<div class="tools"><button id="save">Download sample PDF</button><button class="light" id="print">Print receipt</button></div></div>
+<details id="draft"><summary>Email &amp; WhatsApp preview</summary>
+<div class="pair"><article><h3>Email</h3><p id="subject"></p><pre id="emailtext"></pre><small id="attached"></small></article>
+<article><h3>WhatsApp</h3><pre id="text"></pre></article></div>
+<p class="subtext">Preview only. No messages or attachments are sent.</p></details></section>
+<section class="card" id="records"><div class="bar"><h2 id="historytitle">Branch receipts</h2><button class="light" id="refresh">Refresh list</button></div>
+<p id="count" aria-live="polite"></p><div id="searchbox"><label for="receiptfind">Receipt or sample student ID</label><input id="receiptfind" type="search" placeholder="Search this branch" autocomplete="off"></div><div id="history"></div>
+<button id="firstbill" class="light" hidden>Make a test bill</button>
+</section>
+</section>
+<footer class="bar"><span id="foot">Sample data only. Email and WhatsApp sending are off.</span><b>DMI Computer Education</b></footer>
 <noscript>Download this file and open it in Chrome or Edge with JavaScript enabled.</noscript>
 </main>
+<article id="paper" hidden><b>DMI COMPUTER EDUCATION</b><h2 id="paperTitle"></h2><p>TRAINING ONLY · NO FUNDS COLLECTED</p><pre id="paperBody"></pre></article>
 <script src="js/reception-test-stage.js"></script><script>
 /* DMI Fees V14. Pure ledger and receipt logic, shared with the test server. */
 function deskEngine() {
@@ -169,13 +283,112 @@ function receptionUI(bridge) {
   const E=deskEngine(), $=id=>document.getElementById(id);
   const text=(id,s)=>$(id).textContent=s, money=E.money, day=()=>E.clock().slice(0,10);
   let branch, students, ledger, revision, student, state, pending, busy=false;
+  const views=['bill','status','outstanding','reprint','messages'];
+  const firstView=typeof location==='undefined'?'bill':new URLSearchParams(location.search).get('view');
+  let view=views.includes(firstView)?firstView:'bill';
+  const node=(tag,content)=>{const x=document.createElement(tag);x.textContent=content;return x};
+  const totalOf=(rows,key)=>rows.reduce((n,row)=>n+row[key],0);
+  function status(a){
+    if(!a.balance)return 'Paid in full';
+    if(a.days>34)return 'Manager review';
+    if(a.days>0)return 'Warning';
+    return a.first.due===day()?'Due today':'On schedule';
+  }
+  function cardRows(){
+    const today=day();
+    return students.map(s=>({s,...E.account(s,ledger,today)}));
+  }
+  function metrics(){
+    const all=cardRows();
+    text('payments',money(totalOf(ledger,'amount')));
+    text('due',money(totalOf(all,'balance')));
+    text('late',money(totalOf(all,'overdue')));
+    text('holds',String(all.filter(a=>a.days>34).length));
+  }
+  function showParts(){
+    $('parts').replaceChildren();$('schedule').open=false;
+    for(const p of state.rows){
+      const row=document.createElement('tr');
+      row.append(node('td',p.due),node('td',money(p.amount)),node('td',money(p.remaining)));
+      $('parts').append(row);
+    }
+    const tip=state.days>34?'Manager approval needed for attendance. ':state.days?'Attendance warning. ':'';
+    $('warning').className=state.days>34?'hold':state.days?'alert':'';
+    text('warning',tip+(state.days?money(state.overdue)+' overdue. Oldest unpaid instalment due '+state.first.due+' ('+state.days+' days ago).':state.first?'Next instalment '+money(state.first.amount)+' due '+state.first.due+'.':'Paid in full.'));
+  }
+  function openStudent(s){
+    if(busy)return;
+    $('student').value=s.id;choose();display('bill');
+    $('schedule').open=true;
+    $('bill').scrollIntoView({block:'nearest'});
+  }
+  function list(){
+    const q=$('find').value.trim().toLowerCase(),f=$('filter').value;
+    const rows=cardRows().filter(a=>{
+      if(view==='outstanding'&&!a.balance)return false;
+      if(f==='open'&&!a.balance||f==='paid'&&a.balance||f==='manager'&&a.days<=34||f==='overdue'&&!a.days)return false;
+      return [a.s.id,a.s.name,a.s.course].some(v=>v.toLowerCase().includes(q));
+    }).sort((a,b)=>b.days-a.days||a.s.id.localeCompare(b.s.id));
+    $('rows').replaceChildren();$('emptylist').hidden=!!rows.length;
+    text('found',rows.length+' of '+students.length+' students');
+    for(const a of rows){
+      const r=document.createElement('tr'),heading=document.createElement('td');
+      heading.append(node('b',a.s.id),node('small',a.s.name),node('small',a.s.course));
+      r.append(heading);
+      const cell=(name,v)=>{const td=node('td',v);td.setAttribute('data-label',name);r.append(td);return td};
+      cell('Total fees',money(a.total));cell('Paid',money(a.paid));cell('Balance',money(a.balance));
+      cell('Overdue',money(a.overdue));const date=cell('Oldest unpaid',a.first?.due||'—');
+      if(a.days)date.append(node('small',a.days+' days late'));
+      const flag=cell('Fee status',status(a));flag.className=a.days>34?'manager':a.days?'overdue':'';
+      const button=node('button',a.balance?'Open bill':'Details');button.className='light';button.onclick=()=>openStudent(a.s);
+      cell('','').append(button);$('rows').append(r);
+    }
+    text('booknote','Shown balances '+money(totalOf(rows,'balance'))+'  ·  Overdue portion '+money(totalOf(rows,'overdue')));
+  }
+  function hideReceipt(){
+    $('success').hidden=true;$('paper').hidden=true;$('draft').open=false;
+    $('save').onclick=$('print').onclick=null;
+    for(const id of ['paperTitle','paperBody','serial','summary','subject','emailtext','text','attached','actionlabel'])text(id,'');
+  }
+  function display(key){
+    if(busy||!views.includes(key))return;
+    if(pending)edit();
+    hideReceipt();
+    view=key;
+    for(const k of views)$('go-'+k).setAttribute('aria-pressed',String(k===view));
+    const book=view==='status'||view==='outstanding';
+    $('book').hidden=!book;$('bill').hidden=view!=='bill';$('records').hidden=book;
+    $('stats').hidden=view==='messages'||view==='reprint';
+    $('booktitle').textContent=view==='status'?'Student Fee Status':'Outstanding List';
+    $('historytitle').textContent=view==='messages'?'Email & WhatsApp preview':view==='reprint'?'Receipt Reprint':'Branch receipts';
+    $('filter').value=view==='outstanding'?'open':'all';
+    for(const option of $('filter').children) option.disabled=view==='outstanding'&&['paid','all'].includes(option.value);
+    $('find').value='';$('receiptfind').value='';
+    metrics();list();history();
+    if(view==='messages'&&ledger.length)receipt(ledger.at(-1));
+  }
+  for(const k of views)$('go-'+k).onclick=()=>display(k);
+  $('firstbill').onclick=()=>display('bill');
+  $('find').oninput=list;
+  $('find').onkeydown=e=>{
+    if(e.key!=='Enter'||busy)return;
+    const q=$('find').value.trim().toUpperCase();
+    const s=students.find(x=>x.id===q);
+    if(s&&$('rows').children.length===1)openStudent(s);
+  };
+  $('filter').onchange=list;
+  $('receiptfind').oninput=()=>{hideReceipt();history()};
   function lock(value){
     busy=value;
-    for(const id of ['student','amount','method','nli','kil','back','confirm','change','refresh','pay'])
+    for(const id of ['student','amount','method','nli','kil','back','confirm','change','refresh','pay',...views.map(k=>'go-'+k)])
       if($(id))$(id).disabled=value;
   }
   function clear() {
     $('desk').hidden=true;
+    hideReceipt();
+    $('rows').replaceChildren();$('parts').replaceChildren();
+    $('find').value=$('receiptfind').value='';
+    for(const id of ['found','booknote','payments','due','late','holds'])text(id,'');
     $('success').hidden=true;
     $('review').hidden=true;
     $('history').replaceChildren();
@@ -208,14 +421,25 @@ function receptionUI(bridge) {
     state=E.account(student,ledger,day());
     text('course',student.course);
     for(const [id,v] of Object.entries({fee:student.fee,reg:student.registration,total:state.total,paid:state.paid,balance:state.balance}))text(id,money(v));
-    text('warning',state.overdue?money(state.overdue)+' overdue. Oldest unpaid instalment due '+state.first.due+' ('+state.days+' days ago).':state.first?'Next payment due '+state.first.due+'.':'Paid in full.');
+    showParts();
     $('amount').value=state.paid===student.opening?String(branch==='BR-NLI'?5000:3000):'';
-    $('success').hidden=true;
+    hideReceipt();
     edit();
   }
   function receipt(r){
     $('success').hidden=false;
-    $('draft').open=false;
+    $('draft').open=view==='messages';
+    text('actionlabel',view==='reprint'?'REPRINT · ORIGINAL NUMBER':view==='messages'?'MESSAGE PREVIEW':'SAMPLE PAYMENT');
+    text('subject','Subject — DMI practice receipt '+r.serial+' · '+r.label);
+    text('emailtext','Dear '+r.name+',\n\n'+E.message(r));
+    text('attached','Sample attachment · DMI_'+r.serial+'_Sample.pdf');
+    text('paperTitle',r.label+' · '+r.serial);
+    text('paperBody',[r.stamp+' (Sri Lanka)',r.id+' · '+r.name,r.course,'',
+      'Course fee   '+money(r.fee),'Registration   '+money(r.registration),'Total   '+money(r.total),'Prior balance   '+money(r.before),
+      'Payment   '+money(r.amount)+' · '+r.method,'Total paid   '+money(r.paid),'Balance   '+money(r.after),'',
+      r.next?'Oldest unpaid instalment   '+money(r.next.amount)+' due '+r.next.due:'Paid in full','Recorded by '+r.cashier].join('\n'));
+    $('paper').hidden=false;
+    $('print').onclick=()=>window.print();
     text('serial',r.serial+'  ·  Practice receipt');
     text('summary',r.id+'  ·  Paid '+money(r.amount)+'  ·  Balance '+money(r.after));
     text('text',E.message(r));
@@ -232,17 +456,23 @@ function receptionUI(bridge) {
     text('check',student.id+' · '+money(pending.amount)+' by '+pending.method+' · '+E.branches[branch].name);
     $('review').hidden=false;
     $('pay').hidden=true;
-    $('success').hidden=true;
+    hideReceipt();
     for(const id of ['student','amount','method'])$(id).disabled=true;
   }
   function history(){
     const h=$('history');h.replaceChildren();
     text('count',ledger.length?ledger.length+' practice '+(ledger.length===1?'receipt':'receipts')+' · '+money(ledger.reduce((sum,r)=>sum+r.amount,0))+' in sample payments':'No test bills yet for this branch.');
-    for(const r of ledger.slice().reverse()){
+    const q=$('receiptfind').value.trim().toLowerCase();
+    const items=ledger.filter(r=>[r.serial,r.id,r.name].some(x=>x.toLowerCase().includes(q)));
+    $('searchbox').hidden=!ledger.length;
+    $('firstbill').hidden=ledger.length>0||view==='bill';
+    if(!ledger.length&&view!=='bill')text('count','Make a test bill to preview or reprint its receipt.');
+    if(ledger.length&&!items.length)text('count','No matching receipts in this branch.');
+    for(const r of items.reverse()){
       const row=document.createElement('div'),desc=document.createElement('span'),button=document.createElement('button');
       row.className='ledger';
       desc.textContent=r.serial+'  ·  '+r.id+'  ·  '+money(r.amount)+'  ·  '+r.method;
-      button.className='alt';button.textContent='View receipt';button.onclick=()=>{receipt(r);$('success').scrollIntoView({block:'nearest'})};
+      button.className='alt';button.textContent=view==='messages'?'Preview':view==='reprint'?'Open for reprint':'View receipt';button.onclick=()=>{receipt(r);$('success').scrollIntoView({block:'nearest'})};
       row.append(desc,button);h.append(row);
     }
   }
@@ -250,7 +480,7 @@ function receptionUI(bridge) {
     if(busy||!Object.hasOwn(E.branches,b))return;
     const focus=bill?.id||((branch===b)&&student?.id);
     branch=b;
-    lock(true);
+    lock(true);$('retry').hidden=true;
     clear();
     text('title',E.branches[b].name+' reception');
     if(bridge.demo){$('chooser').hidden=true;$('back').hidden=false}
@@ -267,7 +497,7 @@ function receptionUI(bridge) {
       if(bill&&!match)throw Error();
       for(const s of students)$('student').add(new Option(s.id+' · '+s.name,s.id));
       $('student').value=focus||students[0].id;
-      lock(false);choose();history();
+      lock(false);choose();display(bill?'bill':view);
       if(match)receipt(match);
       text('msg','');$('desk').hidden=false;
       if(match)$('success').scrollIntoView({block:'nearest'});
@@ -288,14 +518,14 @@ function receptionUI(bridge) {
   $('confirm').onclick=()=>pending&&sync(branch,pending);
   $('refresh').onclick=()=>sync(branch);
   if(bridge.demo){
-    text('mode','OFFLINE PRACTICE');
-    text('foot','Simulated sessions only. Reloading the file clears both test ledgers. No messages are sent.');
+    text('mode','RECEPTION · OFFLINE PRACTICE');
+    text('foot','Sample data only. Reloading clears both branches. No messages are sent.');
     $('nli').onclick=()=>sync('BR-NLI');
     $('kil').onclick=()=>sync('BR-C005');
     $('back').onclick=()=>{
       if(busy)return;
-      clear();branch=null;
-      text('title','Test billing');text('msg','');
+      clear();branch=null;view='bill';
+      text('title','Billing practice');text('msg','');
       $('chooser').hidden=false;$('back').hidden=true;retry.hidden=true;
     };
   }else if(bridge.branch) return sync(bridge.branch);

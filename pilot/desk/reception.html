@@ -1,35 +1,65 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!--security-->
-<title>DMI | Reception practice</title>
-<style>
-*{box-sizing:border-box} [hidden]{display:none!important}body{margin:0;background:#eff4f6;color:#142f46;font:15px/1.48 "Segoe UI",system-ui,sans-serif}header{background:#112e46;color:white;border-bottom:4px solid #21b3a1}header div,main{width:min(1010px,93%);margin:auto}header div,.row,footer,.ledger{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}header div{padding:17px 0}header strong{font-size:21px;letter-spacing:.2px}header b{background:#ffe7aa;color:#6d4300;border-radius:6px;padding:5px 10px;font-size:12px;letter-spacing:1.2px}main{padding:25px 0 32px}h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,33px);line-height:1.25;letter-spacing:-.8px}h2{font-size:19px;letter-spacing:-.3px}p,small,label,footer{color:#465f72}small,label{font-size:13px;font-weight:600}.eyebrow{color:#06675f;font-weight:700;font-size:12px;letter-spacing:1.2px;margin-bottom:7px}#chooser{margin:24px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}.card{background:white;border:1px solid #d6e2e7;border-radius:15px;padding:23px;box-shadow:0 3px 8px #12395506;min-width:0}button,select,input{font:inherit;border-radius:8px;min-height:44px}button{background:#00665f;color:white;border:0;font-weight:600;padding:10px 18px;cursor:pointer}button:hover{background:#004940}button:disabled{opacity:.55;cursor:default}button.alt{background:#eaf2f5;color:#173b57}button.alt:hover{background:#d9e8ee}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #df9b18;outline-offset:3px}select,input{padding:9px;border:1px solid #aabcc9;color:#142f46;background:white;width:100%}label{display:block;margin:16px 0 5px}#course{font-weight:600;margin:10px 0 13px}dl{margin:12px 0}dl div{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:7px 0}dd{font-weight:600;font-variant-numeric:tabular-nums;margin:0}.balance{border-top:1px solid #dce5eb;margin-top:4px;padding-top:11px;color:#00665f;font-weight:600}.balance dd{font-size:20px}#warning{background:#fff5e2;color:#86430e;padding:10px 13px;border-radius:8px;font-size:14px}#pay,#confirm{width:100%;margin-top:16px}#preview,#advice,#msg{margin-top:13px}#msg{color:#993709;font-weight:600}#preview{font-weight:600}#advice,footer{font-size:13px}#success{background:#ddf5ed;border:1px solid #a9dccc;margin-bottom:18px}#success h2{color:#00564e}pre{font-size:14px;line-height:1.55;font-family:inherit;white-space:pre-wrap;border-left:3px solid #0c8278;padding-left:12px}summary{cursor:pointer;font-size:14px;margin-top:14px;font-weight:600;color:#065e59}.ledger{border-top:1px solid #dbe5ea;padding:12px 0;margin-top:12px;font-variant-numeric:tabular-nums}.ledger button{min-height:38px;padding:6px 13px}#count{margin:7px 0 0}footer{margin-top:16px}.choice{display:flex;flex-direction:column;gap:10px}.choice b{font-size:22px}.choice button{margin-top:8px}#back{margin-left:auto}#review{background:#edf6f6;border-radius:9px;padding:15px;margin-top:14px}#change{width:100%;margin-top:8px}
-@media(max-width:700px){.grid{grid-template-columns:1fr;gap:13px}.card{padding:18px}main{padding-top:19px}.row{gap:10px}#back{margin:0}header strong{font-size:17px}header b{font-size:11px}}
-</style></head><body>
-<header><div><strong>DMI <span style="font-weight:400">Computer Education</span></strong><b>TRAINING ONLY</b></div></header>
-<main>
-<div class="row"><div><p class="eyebrow" id="mode">RECEPTION</p><h1 id="title">Test billing</h1></div><button id="back" hidden class="alt">Switch test branch</button></div>
+<title>DMI Smart Campus · Billing practice</title>
+<style>/*style*/</style></head>
+<body>
+<header><div class="wrap bar"><div class="brand"><b>DMI</b> Smart Campus</div><span class="flag">TRAINING ONLY</span></div></header>
+<main class="wrap">
+<div class="bar title"><div><div id="mode" class="sub">RECEPTION</div><h1 id="title">Billing practice</h1></div><button id="back" class="light" hidden>Switch test branch</button></div>
 <p id="msg" role="alert"></p>
 <!--choose-->
 <section id="desk" hidden>
-<div class="grid">
-<div class="card"><h2>1. Check the fees</h2>
+<nav aria-label="Billing quick actions">
+<button id="go-bill" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2z M9 8h6M9 12h3M16 11v6m-3-3h6"/></svg><span>New Bill</span></button>
+<button id="go-status" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M4 18v-2a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v2 M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M15 10l2 2 4-5"/></svg><span>Student Fee Status</span></button>
+<button id="go-outstanding" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M4 6h7M4 11h5M4 16h4 M21 14a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M16 11v3l2 1"/></svg><span>Outstanding List</span></button>
+<button id="go-reprint" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M6 9V3h12v6 M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg><span>Receipt Reprint</span></button>
+<button id="go-messages" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="M3 4h18v13H9l-5 4v-4H3z M4 5l8 7 8-7"/></svg><span>Email &amp; WhatsApp<small>Preview only</small></span></button>
+</nav>
+<section id="stats" aria-label="Branch summary">
+<div><small>Test payments</small><strong id="payments"></strong></div><div><small>Outstanding balance</small><strong id="due"></strong></div><div><small>Overdue amount</small><strong id="late"></strong></div><div><small>Manager review</small><strong id="holds"></strong></div>
+</section>
+<section id="book" hidden class="card">
+<div class="bar"><h2 id="booktitle"></h2><small id="found" aria-live="polite"></small></div>
+<div class="filters"><div><label for="find">Scan a sample ID or search</label><input id="find" type="search" autocomplete="off" placeholder="Student ID, name or course"></div>
+<div><label for="filter">Show</label><select id="filter"><option value="all">All students</option><option value="open">With a balance</option><option value="overdue">Overdue only</option><option value="manager">Over 34 days</option><option value="paid">Paid in full</option></select></div></div>
+<div class="scroll"><table><thead><tr><th>Student &amp; course</th><th>Total fees</th><th>Paid</th><th>Balance</th><th>Overdue</th><th>Oldest unpaid</th><th>Fee status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="emptylist" hidden>No matching sample students in this branch.</p><p id="booknote" class="note"></p>
+<p class="subtext">Attendance guidance only. An overdue instalment of 1–34 days gives a warning. From day 35, attendance needs manager approval. Payments can still be recorded for practice.</p>
+</section>
+<section id="bill" class="pair">
+<div class="card">
+<h2><i>1</i> Check the fees</h2>
 <label for="student">Sample student</label><select id="student"></select><p id="course"></p>
 <dl><div><dt>Course fee</dt><dd id="fee"></dd></div><div><dt>Registration</dt><dd id="reg"></dd></div><div><dt>Total fees</dt><dd id="total"></dd></div><div><dt>Already paid</dt><dd id="paid"></dd></div><div class="balance"><dt>Balance</dt><dd id="balance"></dd></div></dl>
-<p id="warning"></p></div>
-<div class="card"><h2>2. Make a test bill</h2>
+<p id="warning"></p>
+<details id="schedule"><summary>Instalment details</summary><table><thead><tr><th>Due date</th><th>Amount</th><th>Unpaid</th></tr></thead><tbody id="parts"></tbody></table></details>
+</div>
+<div class="card">
+<h2><i>2</i> Make a test bill</h2>
 <label for="amount">Practice payment in rupees</label><input inputmode="numeric" id="amount" maxlength="8" autocomplete="off">
 <label for="method">Payment method</label><select id="method"><option>Cash</option><option>Card</option><option>Bank transfer</option></select>
 <p id="preview" aria-live="polite"></p><button id="pay">Review test bill</button>
-<div id="review" hidden><p id="check"></p><button id="confirm">Confirm test bill</button><button class="alt" id="change">Edit amount</button></div>
-<p id="advice">Use sample amounts only. No money is collected.</p></div>
+<div id="review" hidden><p id="check"></p><button id="confirm">Confirm test bill</button><button class="light" id="change">Edit amount</button></div>
+<p class="subtext">Use sample amounts only. No money is collected.</p>
 </div>
-<section id="success" class="card" hidden aria-live="polite"><div class="row"><div><h2 id="serial"></h2><p id="summary"></p></div><button id="save">Download sample PDF</button></div>
-<details id="draft"><summary>Email &amp; WhatsApp preview</summary><pre id="text"></pre><small>Preview only. Sending is disabled.</small></details></section>
-<section class="card"><div class="row"><h2>Branch receipts</h2><button class="alt" id="refresh">Refresh list</button></div><p id="count"></p><div id="history"></div></section>
 </section>
-<footer><span id="foot">Sample records only. Email and WhatsApp sending are off.</span><span>Smart Campus · DMI Fees</span></footer>
+<section id="success" hidden class="card" aria-live="polite">
+<div class="bar"><div><div class="sub" id="actionlabel"></div><h2 id="serial"></h2><p id="summary"></p></div>
+<div class="tools"><button id="save">Download sample PDF</button><button class="light" id="print">Print receipt</button></div></div>
+<details id="draft"><summary>Email &amp; WhatsApp preview</summary>
+<div class="pair"><article><h3>Email</h3><p id="subject"></p><pre id="emailtext"></pre><small id="attached"></small></article>
+<article><h3>WhatsApp</h3><pre id="text"></pre></article></div>
+<p class="subtext">Preview only. No messages or attachments are sent.</p></details></section>
+<section class="card" id="records"><div class="bar"><h2 id="historytitle">Branch receipts</h2><button class="light" id="refresh">Refresh list</button></div>
+<p id="count" aria-live="polite"></p><div id="searchbox"><label for="receiptfind">Receipt or sample student ID</label><input id="receiptfind" type="search" placeholder="Search this branch" autocomplete="off"></div><div id="history"></div>
+<button id="firstbill" class="light" hidden>Make a test bill</button>
+</section>
+</section>
+<footer class="bar"><span id="foot">Sample data only. Email and WhatsApp sending are off.</span><b>DMI Computer Education</b></footer>
 <noscript>Download this file and open it in Chrome or Edge with JavaScript enabled.</noscript>
 </main>
+<article id="paper" hidden><b>DMI COMPUTER EDUCATION</b><h2 id="paperTitle"></h2><p>TRAINING ONLY · NO FUNDS COLLECTED</p><pre id="paperBody"></pre></article>
 <!--boot-->
 </body></html>

@@ -12,7 +12,7 @@ node pilot/desk/reception-ui.test.cjs
 node pilot/desk/build-reception.cjs
 ```
 
-The builder writes two pages to the current directory. DMI_Reception_Test.html is an offline exercise with simulated sessions. Open the file locally. Reload to clear both in-memory ledgers. The other page, billing-reception-test.html, is the gated staging client. Keep the offline exercise out of any site deployment.
+The builder writes two pages to the current directory. DMI_Billing_Quick_Actions.html is an offline exercise with simulated sessions. Open the file locally. Reload to clear both in-memory ledgers. The other page, billing-reception-test.html, is the gated staging client. Keep the offline exercise out of any site deployment.
 
 | Branch | Campus branch ID | First student | Course + registration | Opening paid | Test payment | Balance | First sample |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -20,6 +20,20 @@ The builder writes two pages to the current directory. DMI_Reception_Test.html i
 | Kilinochchi | BR-C005 | KIL-TEST-01 | 24,000 + 1,000 | 5,000 | 3,000 | 17,000 | KIL-0001 |
 
 All amounts are examples in Sri Lankan rupees. The warning shows elapsed days from the oldest unpaid instalment. Billing accepts overdue payments. No attendance override is included. Previewing a draft or downloading a PDF cannot send it.
+
+## Billing quick actions
+
+The five links in the reception dashboard appear only for gated pilot reception sessions. The separate offline file uses a branch picker and simulated accounts. All actions use the same branch ledger. No outbound messages are possible.
+
+| View | Acceptance check |
+| --- | --- |
+| New Bill | Review the combined course and registration total, then confirm a sample payment once. |
+| Student Fee Status | Search the sample ID, course or student. Press Enter on an exact ID to show the instalment schedule. |
+| Outstanding List | Compare the entire unpaid balance with just the past-due portion. A fully paid account must disappear. |
+| Receipt Reprint | Search a receipt number. Check the original amount, timestamp and balance on the PDF or print view. |
+| Email & WhatsApp | Select the receipt and check both text previews. Delivery is disabled. |
+
+The first student starts 35 days late. The second starts 34 days late. The third is due on the day the ledger starts. Manager review relates to attendance only. The test does not grant attendance, send messages, synchronize fees or use student contact information.
 
 ## Isolated integration checklist
 
@@ -32,7 +46,7 @@ All amounts are examples in Sri Lankan rupees. The warning shows elapsed days fr
 ```
 
 4. Use the isolated deployment for the test site's login and API_URL. In the private staging copy only, set origin in js/reception-test-stage.js to that site's exact HTTPS origin and endpoint to the same test Apps Script /exec URL. The checked-in settings are empty. Restrict the site to test operators and exclude unrelated external integrations. No changes to the public site are part of this exercise.
-5. Check real browser sign-in and sign-out on the separate test service. Each pilot reception role should see Test billing, three fictional accounts and only the receipts for that branch. Repeat the two rows above in fresh ledgers. Verify inactive and expired sessions fail, branch changes are rejected, repeated clicks produce one receipt, and PDF reprints leave the total unchanged. Check whether a separate staging login integration for existing staff accounts has been approved before using those accounts. Never test with real transactions.
+5. Check real browser sign-in and sign-out on the separate test service. Each pilot reception role should see five billing actions, three fictional accounts and only the receipts for that branch. Repeat the two rows above in fresh ledgers. Verify inactive and expired sessions fail, branch changes are rejected, repeated clicks produce one receipt, and PDF reprints leave the total unchanged. Check whether a separate staging login integration for existing staff accounts has been approved before using those accounts. Never test with real transactions.
 6. Disable the staging deployment after testing. Isolated properties use the prefix DMI_RECEIPT_PRACTICE_V14. with a limit of 60 receipts per branch. Archive or retire only the isolated test project.
 
 Automated tests use mock user records, a simulated DOM, a simulated Apps Script lock and properties. They do not verify an actual staff login, live fee parity, printer output, message delivery or real concurrent requests. A separate review is needed before any live deployment.
