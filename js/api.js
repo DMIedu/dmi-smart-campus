@@ -6,8 +6,22 @@
 
 const API_URL = 'https://script.google.com/macros/s/AKfycbxqdum1O0Vdjrh2GH0ocb1DzKfzeMmIlMkbK9N_u5L2PMPNE7cOLMhhd3EmH17eluvdoQ/exec';
 
+// A private Google session stays in its own tab. Never promote a password login.
+function campusOwnerTab(){
+  try {return JSON.parse(sessionStorage.getItem('dmi_director_v1')||'null')}catch(_){return null}
+}
+function campusToken(){
+  return campusOwnerTab()?.token||localStorage.getItem('dmi_token')||'';
+}
+function campusStandardAdmin(user){
+  return user?.role==='admin'&&!user.owner;
+}
+function clearCampusLogin(){
+  if(campusOwnerTab())sessionStorage.removeItem('dmi_director_v1');
+  else localStorage.clear();
+}
 async function apiCall(action, params = {}) {
-  const token = localStorage.getItem('dmi_token') || '';
+  const token = action==='campusOwnerEntry'?'':campusToken();
   const body = JSON.stringify({ action, token, ...params });
   
   try {
@@ -22,7 +36,8 @@ async function apiCall(action, params = {}) {
     const data = await response.json();
     
     if (data.error === 'Invalid or expired session') {
-      localStorage.clear();
+      if(token!==campusToken())return null;
+      clearCampusLogin();
       window.location.href = 'login.html';
       return null;
     }
@@ -36,17 +51,33 @@ async function apiCall(action, params = {}) {
 }
 
 function getUser() {
+  const director=campusOwnerTab();
+  if(director)return director.user;
   const u = localStorage.getItem('dmi_user');
-  return u ? JSON.parse(u) : null;
+  if(!u)return null;
+  const staff=JSON.parse(u);
+  if(staff)delete staff.owner;
+  return staff;
 }
 
 function setSession(token, user) {
+  if(user?.owner===true&&user.userId==='DMI-DIRECTOR'&&user.role==='admin'&&token.startsWith('director.')){
+    sessionStorage.setItem('dmi_director_v1',JSON.stringify({token,user}));
+    return;
+  }
+  sessionStorage.removeItem('dmi_director_v1');
   localStorage.setItem('dmi_token', token);
   localStorage.setItem('dmi_user', JSON.stringify(user));
 }
 
 function logout() {
-  localStorage.clear();
+  const director=campusOwnerTab();
+  if(director){
+    fetch(API_URL,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'campusOwnerLogout',token:director.token})}).catch(()=>{});
+  }
+  clearCampusLogin();
   window.location.href = 'login.html';
 }
 
@@ -133,4 +164,4 @@ function courseViewData(value,context=''){
 }
 
 // Admission target figures are requested only for signed-in admin/reception accounts.
-(function(){const source=document.currentScript?.src;if(!source)return;window.DMIAdmissionTargetBaseURL=new URL('../',source).href;const scriptURL=new URL('admission-targets.js',source).href;function loadStaffTargets(){let u;try{u=getUser();}catch(e){return;}if(!u||!['admin','reception'].includes(u.role)||!localStorage.getItem('dmi_token'))return;const script=document.createElement('script');script.src=scriptURL;script.defer=true;document.head.appendChild(script);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadStaffTargets,{once:true});else loadStaffTargets();})();
+(function(){const source=document.currentScript?.src;if(!source)return;window.DMIAdmissionTargetBaseURL=new URL('../',source).href;const scriptURL=new URL('admission-targets.js?office=40',source).href;function loadStaffTargets(){let u;try{u=getUser();}catch(e){return;}if(!u||!['admin','reception'].includes(u.role)||!campusToken())return;const script=document.createElement('script');script.src=scriptURL;script.defer=true;document.head.appendChild(script);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadStaffTargets,{once:true});else loadStaffTargets();})();

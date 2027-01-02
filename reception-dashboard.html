@@ -327,17 +327,19 @@
         </a>
       </div>
       <details id="practice-reports" hidden>
-        <summary>Billing reports <small>TRAINING ONLY</small></summary>
+        <summary>Billing reports <small>SUPER ADMIN · TRAINING ONLY</small></summary>
         <button id="practice-reload" type="button" class="btn btn-secondary">Refresh reports</button>
         <p id="practice-message" role="status"></p>
         <div id="practice-results"></div>
       </details>
       <section id="dmi-practice" aria-label="Billing practice" hidden>
         <h3>Billing practice <small>TRAINING ONLY</small></h3>
-        <p>Today’s practice bills are shared within your branch. No money is collected or messages sent.</p>
+        <p>Practice bills are shared within each branch. No money is collected or messages sent. Lab Booking opens the live schedule.</p>
+        <label hidden style="font-size:.88rem">Practice branch <select id="practice-branch" style="padding:8px;border:1px solid #afc5d7;border-radius:8px;margin-bottom:14px"></select></label>
         <div class="quick-actions">
           <button type="button" class="action-tile" data-practice-view="bill"><span class="action-icon" aria-hidden="true">🧾</span><span class="action-label">New Bill</span></button>
           <button type="button" class="action-tile" data-practice-view="today"><span class="action-icon" aria-hidden="true">📅</span><span class="action-label">Today’s Bills</span></button>
+          <a href="lab-booking.html" class="action-tile practice-booking" target="_blank" rel="noopener"><span class="action-icon" aria-hidden="true">🖥️</span><span class="action-label">Lab Booking ↗</span></a>
         </div>
       </section>
     </div>
@@ -378,9 +380,9 @@
     </div>
   </div>
   
-  <script src="js/api.js"></script>
+  <script src="js/api.js?office=40"></script>
   <dialog id="dmi-practice-dialog" aria-labelledby="dmi-practice-title">
-    <div class="practice-head"><strong id="dmi-practice-title">Billing practice</strong><button type="button" id="dmi-practice-close">Back to reception</button></div>
+    <div class="practice-head"><strong id="dmi-practice-title">Billing practice</strong><span><a href="lab-booking.html" class="practice-booking" target="_blank" rel="noopener" style="color:#005b55;font-weight:600;margin-right:14px">Live Lab Booking ↗</a><button type="button" id="dmi-practice-close">Back to dashboard</button></span></div>
     <p role="status" id="dmi-practice-progress">Opening sample records…</p>
   </dialog>
   <script>
@@ -388,8 +390,12 @@
 // The isolated frame never receives login details, Campus records or contacts.
 
 // Administrative view. The service independently checks the signed-in account for every report.
+const billingOffices={"BR-NLI":["Nelliady","NLI"],"BR-C005":["Kilinochchi","KIL"],"BR-JFN":["Jaffna Main","JFN"],"BR-C004":["Chunnakam","CHU"],"BR-CHV":["Chavakachcheri","CHV"],"BR-C006":["Sandilipay","SND"]};
+function isDirectorView(u){
+  return u?.role==='admin'&&u.owner===true&&u.userId==='DMI-DIRECTOR';
+}
 function bindPracticeReports(user){
-  if(user?.role!=='admin'||!user.userId)return null;
+  if(!isDirectorView(user))return null;
   const panel=document.getElementById('practice-reports'),body=document.getElementById('practice-results');
   const message=document.getElementById('practice-message'),reload=document.getElementById('practice-reload');
   let valid=false,serial=0,expiry,midnight;
@@ -402,7 +408,7 @@ function bindPracticeReports(user){
   }
   function active(){
     const current=getUser();
-    return valid&&current?.role==='admin'&&current.userId===user.userId;
+    return valid&&isDirectorView(current);
   }
   const make=(tag,value)=>{const x=document.createElement(tag);x.textContent=value;return x};
   const money=n=>'Rs. '+n.toLocaleString('en-US');
@@ -410,21 +416,21 @@ function bindPracticeReports(user){
     const box=document.createElement('section'),stamp=day.day.slice(2).replace(/-/g,'');
     box.append(make('h4',(today?'Today':'Yesterday')+' · '+day.day));
     let sum=0;
-    for(const [id,label] of [['nli','Nelliady'],['kil','Kilinochchi']]){
-      const rows=day[id],total=rows.reduce((n,r)=>n+r[1],0);
+    for(const {id,rows} of day.offices){
+      const [label,prefix]=billingOffices[id],total=rows.reduce((n,r)=>n+r[1],0);
       sum+=total;
       const details=document.createElement('details');
       details.append(make('summary',label+' · '+rows.length+(rows.length===1?' bill':' bills')+' · '+money(total)));
       if(!rows.length)details.append(make('p','No practice bills for this day.'));
       for(let i=rows.length-1;i>=0;i--){
         const [s,amount,method,seconds]=rows[i];
-        const prefix=id.toUpperCase(),ref=prefix+'-'+stamp+'-'+String(i+1).padStart(4,'0');
+        const ref=prefix+'-'+stamp+'-'+String(i+1).padStart(4,'0');
         const time=new Date(seconds*1000).toISOString().slice(11,19);
         details.append(make('p',[time,ref,prefix+'-TEST-0'+(s+1),['Cash','Card','Bank transfer'][method],money(amount)].join(' · ')));
       }
       box.append(details);
     }
-    box.append(make('strong','Both branches · '+money(sum)));
+    box.append(make('strong','All branches · '+money(sum)));
     return box;
   }
   async function load(){
@@ -446,7 +452,7 @@ function bindPracticeReports(user){
   panel.ontoggle=()=>panel.open?load():clear();
   reload.onclick=load;
   window.addEventListener('pagehide',reset);
-  window.addEventListener('storage',e=>{if(!e.key||['dmi_user','dmi_token'].includes(e.key))reset()});
+  window.addEventListener('storage',e=>{if(!isDirectorView(getUser())&&(!e.key||['dmi_user','dmi_token'].includes(e.key)))reset()});
   return result=>{
     if(result?.success!==true||(result.role&&result.role!=='admin')){reset();return}
     valid=true;
@@ -456,9 +462,10 @@ function bindPracticeReports(user){
 }
 
 function bindBillingPractice(user) {
-  const places={'BR-NLI':'Nelliady','BR-C005':'Kilinochchi'};
-  if(user?.role!=='reception'||!user.userId||!Object.prototype.hasOwnProperty.call(places,user.branchId))return null;
-  const branch=user.branchId, name=places[branch], identity=user.userId;
+  const director=isDirectorView(user);
+  if(!director&&(user?.role!=='reception'||!user.userId||!Object.prototype.hasOwnProperty.call(billingOffices,user.branchId)))return null;
+  const identity=user.userId;
+  let branch=director?'BR-NLI':user.branchId,name=billingOffices[branch][0];
   const panel=document.getElementById('dmi-practice');
   const dialog=document.getElementById('dmi-practice-dialog');
   const progress=document.getElementById('dmi-practice-progress');
@@ -468,7 +475,7 @@ function bindBillingPractice(user) {
   function current(){
     try {
       const u=getUser();
-      return !closed&&u?.role==='reception'&&u.userId===identity&&u.branchId===branch;
+      return !closed&&(director?isDirectorView(u):u?.role==='reception'&&u.userId===identity&&u.branchId===branch);
     }catch(_){return false}
   }
   function discard(){
@@ -494,7 +501,7 @@ function bindBillingPractice(user) {
     frame.title='DMI billing practice';
     frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals');
     frame.referrerPolicy='no-referrer';
-    frame.src='reception-practice-v1.html?daily=3';
+    frame.src='reception-practice-v1.html?daily=4';
     timer=setTimeout(()=>{
       if(!ready&&frame){
         frame.remove();frame=null;
@@ -535,16 +542,33 @@ function bindBillingPractice(user) {
       source.postMessage({type:'dmi-sample-result',id:m.id,branch,result},'*');
   });
   window.addEventListener('storage',event=>{
-    if(!event.key||event.key==='dmi_user'||event.key==='dmi_token'){closed=true;discard()}
+    if(!director&&(!event.key||event.key==='dmi_user'||event.key==='dmi_token')){closed=true;discard()}
   });
   window.addEventListener('pagehide',discard);
   trigger.onclick=()=>dialog.close();
   for(const btn of panel.querySelectorAll('[data-practice-view]'))btn.onclick=()=>openPractice(btn.dataset.practiceView);
-  document.getElementById('dmi-practice-title').textContent=name+' · Billing practice';
+  const label=document.getElementById('dmi-practice-title');
+  label.textContent=name+' · Billing practice';
+  if(director){
+    const field=document.getElementById('practice-branch');
+    field.parentElement.hidden=false;
+    for(const [id,[title]] of Object.entries(billingOffices))field.add(new Option(title,id));
+    field.value=branch;
+    for(const link of document.querySelectorAll('.practice-booking'))link.target='_self';
+    field.onchange=()=>{
+      if(!current()||!Object.prototype.hasOwnProperty.call(billingOffices,field.value)){discard();return}
+      clearTimeout(timer);
+      if(dialog.open)dialog.close();
+      if(frame)frame.remove();
+      frame=null;ready=false;
+      branch=field.value;name=billingOffices[branch][0];
+      label.textContent=name+' · Billing practice';
+    };
+  }
   return function update(result){
-    if(!current()||result?.success!==true||!matches(result.branchName)||
+    if(!current()||result?.success!==true||(director?(result.role!=null&&result.role!=='admin'):(!matches(result.branchName)||
        (result.branchId!=null&&result.branchId!==branch)||
-       (result.role!=null&&result.role!=='reception')){discard();return}
+       (result.role!=null&&result.role!=='reception')))){discard();return}
     panel.hidden=false;
     clearTimeout(expires);
     expires=setTimeout(discard,110000);
@@ -555,14 +579,17 @@ function bindBillingPractice(user) {
     const user = requireAuth(['admin', 'reception']);
     if (!user) throw 'redirect';
     let dmiPracticeUpdate;
-    try { dmiPracticeUpdate = user.role==='admin' ? window.bindPracticeReports?.(user) : window.bindBillingPractice?.(user); } catch (_) { /* Keep the existing dashboard independent. */ }
+    try {
+      const bills=window.bindBillingPractice?.(user),reports=window.bindPracticeReports?.(user);
+      dmiPracticeUpdate=result=>{bills?.(result);reports?.(result)};
+    } catch (_) { /* Keep the existing dashboard independent. */ }
     document.getElementById('fo-bar').hidden = false;
     document.getElementById('admin-courses-action').hidden = user.role !== 'admin';
     
     // Header user info
     document.getElementById('user-avatar').textContent = (user.name || 'U').charAt(0).toUpperCase();
     document.getElementById('user-name').textContent = user.name || 'User';
-    document.getElementById('user-role').textContent = user.role === 'admin' ? 'Administrator' : (user.branchName || 'Reception');
+    document.getElementById('user-role').textContent = isDirectorView(user) ? 'Super Admin' : user.role === 'admin' ? 'Administrator' : (user.branchName || 'Reception');
     
     // Greeting
     const hour = new Date().getHours();
@@ -574,7 +601,7 @@ function bindBillingPractice(user) {
     document.getElementById('today-date').textContent = today.toLocaleDateString('en-GB', { 
       weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' 
     });
-    document.getElementById('role-display').textContent = user.role === 'admin' ? 'Administrator' : 'Reception Staff';
+    document.getElementById('role-display').textContent = isDirectorView(user) ? 'Super Admin' : user.role === 'admin' ? 'Administrator' : 'Reception Staff';
     
     // Load dashboard data
     async function loadDashboard() {
